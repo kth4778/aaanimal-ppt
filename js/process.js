@@ -1,7 +1,7 @@
 // 「과정」을 움직임으로 보여 주는 장면: 한 단계씩 저절로 넘어가며(멈추면 다시 처음부터) 무엇이 바뀌는지 보여 준다.
 // journey: 이 Mac에서 돌린 실제 실행 순서(data/run.json의 앱 상태 줄 + 실제 중간 결과물)
 // relay:   C와 AI(Python)가 파일 상자로 일을 주고받는 순서
-import { h, img, px, scene, title, wire, fox3d, ART } from './kit.js';
+import { h, img, px, scene, title, wire, fox3d } from './kit.js';
 
 const RUN = await fetch('data/run.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 
@@ -139,17 +139,17 @@ export const PROCESS_SCENES = {
     const card = (x, cls, name, sub, artName, at) => {
       const c = h(el, '', { position: 'absolute', left: px(x), top: '262px', width: '470px', height: '380px', borderRadius: '24px', border: `4px solid var(--${cls})`, overflow: 'hidden' });
       h(c, '', { padding: '14px 24px', background: `var(--${cls})`, color: '#fff', fontSize: '34px', fontWeight: '900', whiteSpace: 'nowrap' }, `${name}<span style="font-size:22px;font-weight:700;opacity:.85;margin-left:12px">${sub}</span>`);
-      img(c, ART(artName), '', { position: 'absolute', left: '50%', bottom: '6px', height: '270px', translate: '-50% 0', mixBlendMode: 'multiply' });
+      img(c, artName, '', { position: 'absolute', left: '50%', bottom: '14px', height: '255px', translate: '-50% 0', borderRadius: '10px' });
       s.rise(c, at); return c;
     };
-    const cC = card(140, 'c', 'C 프로그램', '지휘 · 확인', 'fox-mascot', 200);
-    const cA = card(1310, 'ai', 'AI 프로그램', 'Python', 'expert-robot', 350);
+    const cC = card(140, 'c', 'C 프로그램', '지휘 · 확인', 'media/dev/prep-ref.webp', 200);   // 실제 FRG1 파일(정리된 사진)
+    const cA = card(1310, 'ai', 'AI 프로그램', 'Python', 'media/dev/r-original.webp', 350);   // TripoSR가 돌려준 실제 3D
     // 가운데 길 두 개
     wire(s, [[640, 400], [1290, 400]], { at: 600, dash: '4 16', width: 5, color: '#B8B0A0', label: ['사진 상자 →', 880, 292] });
     wire(s, [[1290, 560], [640, 560]], { at: 700, dash: '4 16', width: 5, color: '#B8B0A0', label: ['← 3D 상자', 900, 626] });
     const parcel = (x, y, cls, tag, what) => { const p = h(el, 'parcel', { left: px(x), top: px(y) }, `<b style="background:var(--${cls})">${tag}</b><span>${what}</span>`); return p; };
-    const P1 = parcel(650, 340, 'c', 'FRG1', '사진 · 960×640');
-    const P2 = parcel(1090, 500, 'ai', 'FMS1', '3D · 점 + 삼각형');
+    const P1 = parcel(650, 340, 'c', 'FRG1', '정리한 사진');
+    const P2 = parcel(1090, 500, 'ai', 'FMS1', '3D · 삼각형 68,844');
     const D = 440;
     // AI 쪽: 계산 진행 막대
     const prog = h(cA, '', { position: 'absolute', left: '24px', right: '24px', top: '74px', display: 'flex', alignItems: 'center', gap: '14px', fontSize: '22px', fontWeight: '800', color: 'var(--ai)', opacity: 0, transition: 'opacity .3s' }, '<span style="white-space:nowrap">계산 중</span><div style="flex:1;height:14px;border-radius:7px;background:var(--ai-soft);overflow:hidden"><i style="display:block;height:100%;width:0;background:var(--ai);transition:width 2.4s linear"></i></div>');

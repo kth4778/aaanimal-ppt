@@ -1,6 +1,6 @@
 // 「백문이불여일견」 장면 8개: 이 Mac에서 실제로 돌린 결과(data/real2.json · media/models/run-*.glb)와
 // 실제 코드의 작동 원리(QEM 모서리 접기 · 6방향 그림자 비교)를 움직이는 그림으로 보여 준다.
-import { h, img, px, scene, title, print, art, wire, num, say, code, fox3d, pic } from './kit.js';
+import { h, img, px, scene, title, print, art, wire, num, say, code, fox3d } from './kit.js';
 
 const R = await fetch('data/real2.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 const fmt = v => Math.round(v).toLocaleString('ko-KR');
@@ -70,7 +70,7 @@ export const REAL_SCENES = {
   species(root) {
     const s = scene(root), el = s.el;
     title(s, '03 · 실제 분석', 'AI가 헷갈린 이름, <em>C가 정리</em>한다', null, { size: 68 });
-    pic(s, 'v4-idcards', 100, 260, 760, { at: 200 });
+    print(s, 'media/real/red-fox.jpg', 140, 300, 680, 453, { rot: -1.5, cap: '입력 사진 → Python classify(BioCLIP)가 낸 후보 점수', at: 200 });
     if (R) {
       const box = h(el, '', { position: 'absolute', left: '920px', top: '290px', width: '900px' }); s.rise(box, 300);
       h(box, '', { fontSize: '28px', fontWeight: '900', margin: '0 0 18px' }, 'BioCLIP의 후보 <span class="tm" style="font-size:22px">(실제 점수)</span>');
@@ -119,7 +119,8 @@ export const REAL_SCENES = {
     const X = 140, Y = 280, W = 1080, H = 720;
     const fr = h(el, 'print', { left: px(X - 14), top: px(Y - 14), width: px(W + 28), height: px(H + 28), rotate: '-.8deg' }); s.rise(fr, 200);
     img(fr, 'media/real/red-fox.jpg', '', { width: px(W), height: px(H), objectFit: 'cover' });
-    pic(s, 'v4-skeleton', 1260, 300, 580, { at: 400 });
+    code(s, 1260, 290, 540, { file: 'native/fauna.h : 23 (한 줄을 나눠 보임)', nums: false, size: 21, lines: ['typedef struct {', '    float xy[17][2];', '    float score[17];', '} AnimalPose;'], at: 400 });
+    [['xy', '관절 17개의 (x, y) 위치'], ['score', '그 점을 얼마나 믿을지 (0 ~ 1)'], ['C', '믿을 만한 점만 머리 방향 · 다리 모양에 사용']].forEach(([k, t], i) => big(s, `<span style="font-family:var(--mono);color:var(--c)">${k}</span>  ${t}`, 1260, 610 + i * 80, 26, 1200 + i * 250));
     if (!R) return s;
     const P = {}; R.points.forEach(p => (P[p.n] = p));
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -150,7 +151,7 @@ export const REAL_SCENES = {
   depth3d(root) {
     const s = scene(root), el = s.el;
     title(s, '03 · 실제 분석', '사진에 <em>깊이</em>를 더하면', null, { size: 68 });
-    pic(s, 'v4-relief', 100, 300, 560, { at: 200 });
+    print(s, 'media/real/red-fox.jpg', 150, 300, 420, 280, { rot: 1.5, cap: '입력 사진 → Python depth(Depth Anything V2)', at: 200 });
     print(s, 'media/run/depth.jpg', 150, 680, 420, 280, { rot: -2, cap: '깊이 지도 · 밝을수록 가깝다', at: 500 });
     const box = h(el, '', { position: 'absolute', left: '700px', top: '250px', width: '1120px', height: '760px' }); s.fade(box, 300);
     let r3 = null, raf = 0;
@@ -188,7 +189,7 @@ export const REAL_SCENES = {
   collapse(root) {
     const s = scene(root), el = s.el;
     title(s, '03 · 코드 원리', '면 줄이기 = <em>모서리 하나</em>씩 접기', null, { size: 68 });
-    pic(s, 'v4-pinch', 1240, 250, 580, { at: 200 });
+    print(s, 'media/dev/r-model.webp', 1240, 270, 560, 400, { rot: 1, cap: '이 접기를 반복한 이번 실행의 실제 결과 · 삼각형 900개', at: 200, fit: 'contain', bg: '#fff' });
     // 작은 메시: 가운데 점 + 둘레 6개 + 바깥 6개
     const C0 = [560, 600], P = [C0];
     for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .2; P.push([C0[0] + Math.cos(a) * 170, C0[1] + Math.sin(a) * 150]); }
@@ -226,7 +227,10 @@ export const REAL_SCENES = {
   iou6(root) {
     const s = scene(root), el = s.el;
     title(s, '03 · 코드 원리', '6방향 <em>그림자</em>로 닮은 정도를 잰다', null, { size: 68 });
-    pic(s, 'v4-cameras', 90, 250, 720, { at: 200 });
+    const bigC = document.createElement('canvas'); bigC.width = bigC.height = 128;
+    Object.assign(bigC.style, { position: 'absolute', left: '140px', top: '285px', width: '400px', height: '400px', borderRadius: '16px', background: '#fff', imageRendering: 'pixelated', boxShadow: '0 12px 26px rgba(40,35,25,.12)' });
+    el.appendChild(bigC); s.pop(bigC, 300, { s: .9 });
+    const bigL = h(el, '', { position: 'absolute', left: '570px', top: '300px', width: '260px', font: '800 26px/1.55 var(--font)' }, ''); s.fade(bigL, 900);
     const legend = h(el, '', { position: 'absolute', left: '140px', top: '700px', fontSize: '26px', fontWeight: '800', lineHeight: '1.9' }, '<span style="color:#E0742C">■</span> 원본에만 있는 부분<br><span style="color:#13695A">■</span> 줄인 모델에만 있는 부분<br><span style="color:#16201D">■</span> 겹친 부분');
     s.rise(legend, 800);
     s.rise(h(el, 'lab', { left: '140px', top: '880px', fontSize: '24px', whiteSpace: 'normal', width: '640px' }, '닮은 정도(IoU) = 겹친 부분 ÷ 둘 중 하나라도 있는 부분<br>여섯 방향 중 <b>가장 낮은 값</b>이 0.94 이상이어야 통과'), 1000);
@@ -271,6 +275,7 @@ export const REAL_SCENES = {
         }
         g.putImageData(out, 0, 0);
         const iou = uni ? inter / uni : 1; minIoU = Math.min(minIoU, iou);
+        if (j === 0) { bigC.getContext('2d').putImageData(out, 0, 0); bigL.innerHTML = `「앞」 크게 보기<br><span class="tm" style="font-size:20px">128 × 128칸</span><br>겹친 칸 <b>${inter.toLocaleString('ko-KR')}</b><br>÷ 칠해진 칸 <b>${uni.toLocaleString('ko-KR')}</b><br>= <b class="tc">${iou.toFixed(3)}</b>`; }
         labs[j].innerHTML = `${names[j]} <span style="color:${iou >= .94 ? 'var(--c)' : 'var(--warn)'}">${iou.toFixed(3)}</span>`;
       });
       res.innerHTML = `원본 3,000면 vs <span class="tf">${L[i][1]}</span> · 가장 낮은 값 <span style="color:${minIoU >= .94 ? 'var(--c)' : 'var(--warn)'}">${minIoU.toFixed(3)}</span> <span class="tm" style="font-size:24px">(C 프로그램: ${L[i][2].toFixed(3)})</span>`;

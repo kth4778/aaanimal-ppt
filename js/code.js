@@ -1,6 +1,6 @@
 // 05 코드 쉽게 보기(1학년 눈높이) + 마무리. 코드 줄은 레포(main 995fb71) 원문 — 한 장에 핵심 2~3줄만, 크게.
 import { stepper, instant } from './process.js';
-import { h, px, scene, title, note, memo, art, box, tag, wire, runner, say, code, term, divider, icon, pic, ICON } from './kit.js';
+import { h, px, scene, title, note, art, box, tag, wire, runner, say, code } from './kit.js';
 
 const RUN = await fetch('data/run.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 const K = '05 · 코드 쉽게 보기';
@@ -8,30 +8,7 @@ const chip = (s, html, cls, x, y, at) => s.pop(h(s.el, 'chip ' + (cls || ''), { 
 const big = (s, html, x, y, size, at, o = {}) => s.rise(h(s.el, 'big', { left: px(x), top: px(y), fontSize: px(size), color: o.color || null }, html), at);
 
 export const CODE_SCENES = {
-  div5(root) { const s = scene(root); divider(s, '05', '코드 쉽게 보기', '폴더 구조 → 설계 → 실제 코드 한 줄씩'); art(s, 'v4-fox-read', 1040, 230, 780, { at: 300, float: true }); return s; },
 
-  cmap(root) {
-    const s = scene(root);
-    title(s, K, '파일마다 <em>맡은 일</em>이 있다', null, { size: 72 });
-    const T = [['pipeline.c', '전체 순서'], ['fauna.h', '설계도'], ['image.c', '사진'], ['platform.c', '실행 · 취소'], ['references.c', '인터넷 검색'], ['shape · volume', '모양 보완'], ['simplify.c', '면 줄이기'], ['style.c', '각진 스타일'], ['mesh.c', '3D 기본기'], ['export.c', '파일 저장'], ['tests.c', '테스트'], ['App.m', 'Mac 화면']];
-    T.forEach(([f, d], i) => {
-      const x = 110 + (i % 4) * 440, y = 270 + Math.floor(i / 4) * 255;
-      const t = icon(s, ICON('files', i + 1), x, y, 210, null, { at: 300 + i * 110 });
-      t.style.display = 'flex'; t.style.alignItems = 'center'; t.style.gap = '6px'; t.style.width = '440px'; t.querySelector('img').style.width = '210px';
-      t.insertAdjacentHTML('beforeend', `<div style="text-align:left"><div style="font:800 24px var(--mono);color:${i === 0 ? 'var(--fox)' : 'var(--c)'}">${f}</div><div class="icon-lab" style="font-size:34px;margin:0">${d}</div></div>`);
-    });
-    return s;
-  },
-  cstruct(root) {
-    const s = scene(root), el = s.el;
-    title(s, K, '<em>struct</em> = 여러 값을 한 묶음으로', null, { size: 72 });
-    art(s, 'struct-form', 120, 250, 520, { at: 200 });
-    art(s, 'lockers', 1180, 240, 640, { at: 400 });
-    s.pop(h(el, 'note', { left: '640px', top: '300px', width: '420px', padding: '22px 28px', rotate: '-2deg' }, '<b style="font-size:32px">점 한 개</b><div style="font:700 26px/1.8 var(--mono);margin-top:6px">위치 (x, y, z)<br>색 (R, G, B, A)</div>'), 900);
-    s.pop(h(el, 'note', { left: '1260px', top: '600px', width: '460px', padding: '22px 28px', rotate: '2deg' }, '<b style="font-size:32px">삼각형 한 개</b><div style="font:800 40px var(--mono);margin-top:8px;color:var(--fox)">{5, 9, 2}</div><div class="tm" style="font-size:22px">점 번호 3개만</div>'), 1300);
-    code(s, 140, 790, 1100, { file: 'native/fauna.h  19', start: 19, size: 30, nums: false, lines: ['typedef struct { uint32_t v[3]; } Triangle;'], hl: [0], at: 1800 });
-    return s;
-  },
   cindex(root) {
     const s = scene(root), el = s.el;
     title(s, K, '번호표로 <em>점을 찾아간다</em>', null, { size: 72 });
@@ -77,7 +54,7 @@ export const CODE_SCENES = {
   cmalloc(root) {
     const s = scene(root), el = s.el;
     title(s, K, '<em>빌리고</em>(malloc) <em>돌려준다</em>(free)', null, { size: 72 });
-    art(s, 'storage-key', 1300, 250, 520, { at: 200 });
+    s.rise(h(s.el, 'note', { left: '1260px', top: '270px', width: '520px' }, '<h4>이번 실행의 실제 크기</h4>참고 사진 3D(shape-1.raw)<br>점 <b>46,094</b>개 × <b>72</b>바이트<br>= <b class="tf">3,318,768</b>바이트 (약 3.2MB)<br><span class="tm" style="font-size:20px">사진마다 점 개수가 달라서 그때그때 빌린다</span>'), 300);
     const c = code(s, 140, 262, 1080, { file: 'native/mesh.c  12 · 9 (일부)', start: 12, size: 24, nums: false, lines: ['d->vertices=malloc((size_t)s->vertex_count*sizeof(Vertex));', '/* ... 다 쓰고 나면 ... */', 'free(m->vertices);free(m->triangles);'], at: 300 });
     // 메모리 칸 20개: 0~3·16~19는 이미 다른 데 쓰는 칸, 4~15가 빌릴 자리
     const N = 20, CW = 50, GAP = 4, MX = 140, MY = 560, A = 4, B = 15;
@@ -144,7 +121,7 @@ export const CODE_SCENES = {
   cfile(root) {
     const s = scene(root), el = s.el;
     title(s, K, '<em>상자 규격</em>대로 쓰고, 확인하며 읽는다', null, { size: 72 });
-    art(s, 'parcel', 1220, 240, 600, { at: 200 });
+    s.rise(h(s.el, 'term', { left: '1220px', top: '270px', width: '560px', fontSize: '17px', lineHeight: '1.7', padding: '46px 22px 18px' }, '<span class="p">$ xxd -l 12 reference-0.rgba</span>\n00000000: <span class="ok">4652 4731</span> c003 0000 8002 0000\n<span style="color:#8FB5A8">→ FRG1 · 0x03c0 = 960 · 0x0280 = 640</span>\n<span style="color:#8FB5A8">이번 실행 결과 폴더의 실제 파일</span>'), 300);
     code(s, 140, 270, 1040, { file: 'native/image.c  17 · 25 (일부)', start: 17, size: 22, nums: false, lines: ['fwrite(header, 4, 3, f)==3 && fwrite(p->rgba, 1, n, f)==n;', '/* ... 읽는 쪽 ... */', 'if (fread(h,4,3,f)!=3 || h[0]!=0x31475246 ...) goto bad;'], hl: [0, 2], at: 300 });
     big(s, '여우 사진(960×640) 파일의 맨 앞 12바이트', 140, 560, 30, 1200);
     const b = h(el, 'bytes', { left: '140px', top: '620px', transform: 'scale(1.3)', transformOrigin: 'left top' });
@@ -154,57 +131,13 @@ export const CODE_SCENES = {
     big(s, '이름표가 다르면 <span class="tf">읽지 않는다</span>', 140, 850, 40, 3300);
     return s;
   },
-  cspawn(root) {
-    const s = scene(root), el = s.el;
-    title(s, K, 'AI는 <em>다른 프로그램</em>에게 맡긴다', null, { size: 72 });
-    pic(s, 'v4-pipe', 310, 215, 1300, { at: 200 });
-    const words = ['python', 'triposr_bridge.py', 'infer', '--input', 'prepared.rgba', '--output', 'mesh.raw'];
-    const row = h(el, '', { position: 'absolute', left: '140px', top: '880px', display: 'flex', gap: '12px' });
-    words.forEach((w, i) => s.pop(h(row, '', { font: '700 28px var(--mono)', padding: '12px 18px', borderRadius: '12px', background: i === 2 ? 'var(--fox-soft)' : '#fff', border: `3px solid ${i === 2 ? 'var(--fox)' : 'var(--line)'}` }, w), 1000 + i * 120, { s: .7 }));
-    s.rise(h(el, 'lab', { left: '146px', top: '960px', fontSize: '24px' }, 'C가 명령어를 단어 배열(char *args[])로 만들어 실행 · 진행 문구는 관(pipe)으로 받음'), 2000);
-    return s;
-  },
-  ccancel(root) {
-    const s = scene(root), el = s.el;
-    title(s, K, '멈출 땐 <em>깃발 하나</em>만 올린다', null, { size: 72 });
-    art(s, 'v4-fox-flag', 1380, 200, 440, { at: 200 });
-    const lanes = [['화면', 'c'], ['작업', 'fox'], ['AI 프로그램', 'ai']];
-    lanes.forEach(([n, c], i) => { const y = 320 + i * 170; chip(s, n, c === 'c' ? 'c' : c === 'ai' ? 'ai' : '', 140, y, 200 + i * 150); s.grow(h(el, '', { position: 'absolute', left: '440px', top: px(y + 30), width: '880px', height: '8px', borderRadius: '4px', background: '#D5CFC1' }), 400 + i * 150, 900); });
-    const ev = [[0, 560, '취소 클릭'], [1, 800, '깃발 발견!'], [2, 1040, '그만해!'], [2, 1260, '2초 뒤 강제 종료']];
-    ev.forEach(([lane, x, t], i) => {
-      const y = 320 + lane * 170;
-      s.pop(h(el, '', { position: 'absolute', left: px(x - 18), top: px(y + 16), width: '36px', height: '36px', borderRadius: '50%', background: ['var(--c)', 'var(--fox)', 'var(--ai)', '#B91C1C'][i], zIndex: 2 }), 1400 + i * 700);
-      s.rise(h(el, 'lab', { left: px(x - 70), top: px(y + 66), fontSize: '26px', color: '#16201D' }, t), 1500 + i * 700);
-    });
-    code(s, 140, 860, 1200, { file: 'native/platform.c  73', start: 73, size: 26, nums: false, lines: ['void fs_cancel_set(FsCancel *c){if(c)atomic_store(&c->signaled,1);}'], hl: [0], at: 4200 });
-    return s;
-  },
-  ctest(root) {
-    const s = scene(root);
-    title(s, K, '코드가 맞는지 <em>코드로 확인</em>한다', null, { size: 72 });
-    const L = [['$ ./native-tests', 300, 'p'], ['PASS C QEM: 4096 -> 1600, closed topology', 900, 'ok'], ['PASS GLB roundtrip', 1200, 'ok'], ['PASS cancellation is honored', 1500, 'ok'], ['PASS all 15 export selections …', 1800, 'ok'], ['… PASS 20개', 2100, ''], ['All native tests passed.', 2500, 'ok']];
-    term(s, 140, 280, 980, 520, L, { size: 28, at: 200 });
-    art(s, 'test-gate', 1180, 260, 640, { at: 600 });
-    s.rise(h(s.el, 'big', { left: '140px', top: '860px', fontSize: '40px' }, '정답을 아는 <span class="tf">도넛 모양</span>으로 먼저 시험 · 1.2초'), 2900);
-    return s;
-  },
 
-  limits(root) {
-    const s = scene(root);
-    title(s, '06 · 마무리', '한계와 <em>다음 단계</em>', null, { size: 76 });
-    pic(s, 'v2-scene-fog', 120, 230, 1180, { at: 200 });
-    chip(s, '가려진 곳은 <b>추측</b>', '', 1340, 330, 900);
-    chip(s, '참고 사진 = <b>힌트</b>', '', 1340, 450, 1100);
-    chip(s, '생성 시간은 <b>PC마다 다름</b>', '', 1340, 570, 1300);
-    memo(s, 1380, 690, 340, '다음 단계<br><span style="font-size:28px;font-weight:700">TBD</span>', { rot: 3, at: 1600, size: 40, pin: true });
-    return s;
-  },
   sources(root) {
     const s = scene(root), el = s.el;
     title(s, '06 · 출처', '참고자료와 <em>출처</em>', null, { size: 76 });
     const R = [['R1', 'TripoSR 논문·공식 모델', 'arxiv.org/abs/2403.02151'], ['R2', 'QEM 원리 · Garland·Heckbert', 'cs.cmu.edu/~garland/quadrics'], ['R3', 'Depth Anything V2 Small', 'huggingface.co/depth-anything/Depth-Anything-V2-Small-hf'], ['R4', 'cJSON', 'github.com/DaveGamble/cJSON'], ['R5', 'cgltf', 'github.com/jkuhlmann/cgltf'], ['R6', '여우 사진 · Uoaei1', 'commons.wikimedia.org/wiki/File:Vulpes_vulpes_Mallnitz_01.jpg'], ['R7', 'CC BY-SA 4.0', 'creativecommons.org/licenses/by-sa/4.0']];
     R.forEach(([k, a, b], i) => { const r = h(el, '', { position: 'absolute', left: '140px', top: px(280 + i * 92), whiteSpace: 'nowrap' }, `<b style="color:var(--c);font-size:22px;margin-right:22px">${k}</b><b style="font-size:26px">${a}</b><div style="margin-left:56px;font:600 19px var(--mono);color:var(--muted)">${b}</div>`); s.custom(r, [{ opacity: 0 }, { opacity: 1 }], 200 + i * 100, 400); });
-    note(s, 1260, 290, 540, '<h4>사진 크레딧</h4>Uoaei1, “Vulpes vulpes Mallnitz 01.jpg”, CC BY-SA 4.0 · 참고 사진은 각 장에 저자·라이선스 표기', { at: 900, size: 22 });
+    note(s, 1260, 290, 540, '<h4>사진 크레딧</h4>Uoaei1, “Vulpes vulpes Mallnitz 01.jpg”, CC BY-SA 4.0 · 참고 사진은 각 장에 저자·라이선스 표기 · FRG1 · FMS1 예시(정리된 사진 · 그 3D)는 JannettevanderBoon 사진(CC BY-SA 4.0)을 앱이 변환한 것', { at: 900, size: 22 });
     note(s, 1260, 600, 540, '<h4>이 발표의 그림</h4>앱 화면 · 3D 모델 · 숫자 = 실제 실행·기획서 기록<br>종이접기 그림 = gpt-image 설명용', { at: 1100, size: 22, rot: 1 });
     s.rise(h(el, 'lab', { left: '140px', top: '960px', fontSize: '20px' }, '코드: github.com/HighDpsHotCat/aaanimal-studio (main 995fb71)'), 1400);
     return s;

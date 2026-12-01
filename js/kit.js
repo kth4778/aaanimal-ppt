@@ -215,7 +215,7 @@ export function say(s, x, y, w, html, o = {}) {
 
 // ---------- 코드 카드(C 문법 색칠) ----------
 const KW = /\b(typedef|struct|unsigned|char|int|float|double|void|return|if|else|for|while|do|static|const|sizeof|break|continue|goto|NULL|enum|uint8_t|uint16_t|uint32_t|int32_t|size_t|FILE|wchar_t|pid_t)\b/g;
-function hlC(line) {
+export function hlC(line) {
   let t = line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const keep = [];
   // 주석·문자열을 잠시 숫자 없는 글자(사용자 영역 문자)로 바꿔 두어, 뒤의 숫자 색칠이 건드리지 않게 한다
