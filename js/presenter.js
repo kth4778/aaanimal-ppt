@@ -5,41 +5,49 @@ const DECK = await fetch('data/deck.json').then(r => r.json());
 const N = DECK.length;
 const $ = id => document.getElementById(id);
 let cur = Math.max(0, (+(location.hash.match(/#\/(\d+)/) || [])[1] || 1) - 1), black = false;
+// 장 안의 단계: k = 지금 단계(-1 = 처음), n = 단계 수. 실시간 화면(또는 청중 창)이 state로 알려 준다
+let k = -1, n = 0;
 $('live').src = `index.html?preview&live#/${cur + 1}`;
 
 function render() {
-  $('num').textContent = `${cur + 1} / ${N}`;
+  $('num').textContent = `${cur + 1} / ${N}` + (n ? ` · 단계 ${k + 1}/${n}` : '');
   $('title').textContent = '— ' + DECK[cur].title;
   if (document.activeElement !== $('notes')) $('notes').value = notesOf(DECK, cur);
   $('saved').textContent = notesOf(DECK, cur) === (DECK[cur].notes ?? '') ? '원래 대본(초안)' : '고친 대본 · 이 브라우저에 저장됨';
   $('nextF').src = cur + 1 < N ? `index.html?preview&i=${cur + 1}` : 'about:blank';
   history.replaceState(null, '', '#/' + (cur + 1));
 }
-function go(i, send = true) {
-  cur = Math.max(0, Math.min(N - 1, i));
-  if (send) chan.postMessage({ type: 'go', i: cur, role: 'presenter' });
+function go(i, send = true, end = false) {
+  cur = Math.max(0, Math.min(N - 1, i)); k = -1; n = 0;
+  if (send) chan.postMessage({ type: 'go', i: cur, end, role: 'presenter' });
   render();
 }
+// 다음 = 다음 단계(다 보면 다음 장) · 이전 = 한 단계 뒤로(처음이면 앞 장의 마지막 단계)
+function step(j) { k = j; chan.postMessage({ type: 'step', i: cur, k, role: 'presenter' }); render(); }
+function next() { if (k < n - 1) step(k + 1); else if (cur < N - 1) go(cur + 1); }
+function prev() { if (k > -1) step(k - 1); else if (cur > 0) go(cur - 1, true, true); }
 chan.onmessage = ({ data }) => {
   if (!data) return;
-  if (data.type === 'hello') chan.postMessage({ type: 'go', i: cur, role: 'presenter' });
+  if (data.type === 'hello') { chan.postMessage({ type: 'go', i: cur, role: 'presenter' }); if (k > -1) chan.postMessage({ type: 'step', i: cur, k, role: 'presenter' }); }
+  if (data.type === 'state' && (data.role === 'live' || data.role === 'aud-state')) { if (data.i === cur) { k = data.k; n = data.n; render(); } return; }
   if (data.role !== 'aud') return;
   if (data.type === 'go' && data.i !== cur) go(data.i, false);
+  if (data.type === 'step') { if (data.i !== cur) go(data.i, false); k = data.k; render(); }
   if (data.type === 'black') { black = data.on; $('black').classList.toggle('on', black); }
 };
 function setBlack(on) { black = on; $('black').classList.toggle('on', on); chan.postMessage({ type: 'black', on, role: 'presenter' }); }
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.tagName === 'TEXTAREA') { if (e.key === 'Escape') e.target.blur(); return; }
-  const k = e.key;
-  if (['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); go(cur + 1); }
-  else if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(k)) { e.preventDefault(); go(cur - 1); }
-  else if (k === 'Home') go(0);
-  else if (k === 'End') go(N - 1);
-  else if (k === 'b' || k === 'B' || k === '.') setBlack(!black);
+  const key = e.key;
+  if (['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowDown'].includes(key)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(key)) { e.preventDefault(); prev(); }
+  else if (key === 'Home') go(0);
+  else if (key === 'End') go(N - 1);
+  else if (key === 'b' || key === 'B' || key === '.') setBlack(!black);
 });
-$('prev').onclick = () => go(cur - 1);
-$('next').onclick = () => go(cur + 1);
+$('prev').onclick = () => prev();
+$('next').onclick = () => next();
 $('black').onclick = () => setBlack(!black);
 $('openAud').onclick = async () => {
   let feat = 'popup,width=1280,height=720';

@@ -5,15 +5,21 @@ import { h, img, px, scene, title, wire, fox3d } from './kit.js';
 
 const RUN = await fetch('data/run.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 
-// 단계 진행기: durs[i] ms 뒤 다음 단계, 마지막 뒤에는 처음으로. 미리보기(still)는 한 단계의 끝 상태만.
-// show(i, animate): i = -1 은 처음(아무것도 안 한) 상태
+// 단계 진행기. 기본은 발표자가 넘긴다: 다음(→ · 클릭 · 리모컨) = 다음 단계, 마지막 단계 뒤에는 다음 장.
+// 이전(←) = 한 단계 뒤로, 처음 상태(-1)에서는 앞 장(그 장의 마지막 단계로). deck.js가 s.steps로 조작한다.
+// 주소에 ?auto를 붙이면 예전처럼 durs[i] ms마다 저절로 넘어가며 되풀이한다.
+// show(i, animate): i = -1 은 처음(아무것도 안 한) 상태. 미리보기(still)는 o.still 단계.
+const AUTO = new URLSearchParams(location.search).has('auto');
 export function stepper(s, show, durs, o = {}) {
-  let live = false;
-  const run = i => { if (!live) return; show(i, true); s.after(durs[i], () => run((i + 1) % durs.length)); };
-  s.onPlay(() => { live = true; show(-1, false); s.after(o.start ?? 900, () => run(0)); });
-  s.onStill(() => { live = false; show(o.still ?? durs.length - 1, false); });
+  const n = durs.length;
+  let cur = -1, live = false;
+  const set = (i, anim) => { cur = Math.max(-1, Math.min(n - 1, i)); show(cur, anim); };
+  s.steps = { n, get i() { return cur; }, set: i => { live = false; set(i, true); }, end: () => { live = false; set(n - 1, false); } };
+  const run = i => { if (!live) return; set(i, true); s.after(durs[i], () => run((i + 1) % n)); };
+  s.onPlay(() => { set(-1, false); if (AUTO) { live = true; s.after(o.start ?? 900, () => run(0)); } });
+  s.onStill(() => { live = false; set(o.still ?? n - 1, false); });
   s.onLeave(() => { live = false; });
-  return { jump: i => { live = false; show(i, true); } };
+  return { jump: i => s.steps.set(i) };
 }
 // 전환 없이 바로 바꾸기(처음 상태로 되돌릴 때)
 export const instant = (el, fn) => { el.classList.add('notr'); fn(); void el.offsetWidth; el.classList.remove('notr'); };
