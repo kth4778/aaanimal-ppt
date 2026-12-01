@@ -118,19 +118,6 @@ export const CODE_SCENES = {
     big(s, '바깥 for = 줄(y) · 안쪽 for = 칸(x)', 140, 800, 36, 1200);
     return s;
   },
-  cfile(root) {
-    const s = scene(root), el = s.el;
-    title(s, K, '<em>상자 규격</em>대로 쓰고, 확인하며 읽는다', null, { size: 72 });
-    s.rise(h(s.el, 'term', { left: '1220px', top: '270px', width: '560px', fontSize: '17px', lineHeight: '1.7', padding: '46px 22px 18px' }, '<span class="p">$ xxd -l 12 reference-0.rgba</span>\n00000000: <span class="ok">4652 4731</span> c003 0000 8002 0000\n<span style="color:#8FB5A8">→ FRG1 · 0x03c0 = 960 · 0x0280 = 640</span>\n<span style="color:#8FB5A8">이번 실행 결과 폴더의 실제 파일</span>'), 300);
-    code(s, 140, 270, 1040, { file: 'native/image.c  17 · 25 (일부)', start: 17, size: 22, nums: false, lines: ['fwrite(header, 4, 3, f)==3 && fwrite(p->rgba, 1, n, f)==n;', '/* ... 읽는 쪽 ... */', 'if (fread(h,4,3,f)!=3 || h[0]!=0x31475246 ...) goto bad;'], hl: [0, 2], at: 300 });
-    big(s, '여우 사진(960×640) 파일의 맨 앞 12바이트', 140, 560, 30, 1200);
-    const b = h(el, 'bytes', { left: '140px', top: '620px', transform: 'scale(1.3)', transformOrigin: 'left top' });
-    b.innerHTML = ['46', '52', '47', '31'].map(t => `<span class="m">${t}</span>`).join('') + ['C0', '03', '00', '00'].map(t => `<span class="h">${t}</span>`).join('') + ['80', '02', '00', '00'].map(t => `<span class="h">${t}</span>`).join('');
-    [...b.children].forEach((c, k) => s.custom(c, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 1400 + k * 90, 300));
-    [['F R G 1', 140, 'var(--warn)'], ['너비 960', 490, 'var(--c)'], ['높이 640', 820, 'var(--c)']].forEach(([t, x, c], i) => big(s, t, x, 730, 32, 2600 + i * 200, { color: c }));
-    big(s, '이름표가 다르면 <span class="tf">읽지 않는다</span>', 140, 850, 40, 3300);
-    return s;
-  },
 
   sources(root) {
     const s = scene(root), el = s.el;
