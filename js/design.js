@@ -1,14 +1,12 @@
 // 05 코드 설계 — 1학년 C 수업 눈높이로 「실제 폴더 → 파일 나누기 → 컴파일·링크 → 함수 호출 순서 → 실패 처리 → 함수 한 줄씩」.
-// 숫자·줄 번호는 레포(HighDpsHotCat/aaanimal-studio main 995fb71) 원문 기준(wc -l, grep). 오른쪽 위 그림은 gpt-image 비유 그림.
-import { h, img, px, scene, title, code, ART, pageOf } from './kit.js';
+// 숫자·줄 번호는 레포(HighDpsHotCat/aaanimal-studio main 995fb71) 원문 기준(wc -l, grep).
+import { h, img, px, scene, title, code, ART } from './kit.js';
 import { stepper, instant, typer } from './process.js';
 
 const RUN = await fetch('data/run.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 
 const K = '05 · 코드 설계';
 const swapIn = n => n.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-// 오른쪽 위 비유 그림(종이 바탕에 곱하기)
-const headArt = (s, name, w = 440, x = 1360, y = 34) => s.rise(img(s.el, ART(name), 'art', { left: px(x), top: px(y), width: px(w) }), 200, { dy: 30 });
 // 아래 설명 한 줄(단계마다 바뀜)
 const capLine = (s, y = 900) => { const c = h(s.el, 'big', { left: '140px', top: px(y), fontSize: '36px', whiteSpace: 'normal', width: '1640px', lineHeight: '1.3' }, ''); s.rise(c, 600); return c; };
 const setCap = (c, html, anim) => { c.innerHTML = html; if (anim) swapIn(c); };
@@ -41,7 +39,6 @@ export const DESIGN_SCENES = {
   ctree(root) {
     const s = scene(root), el = s.el;
     title(s, K, '실제 폴더 구조 — <em>C가 83%</em>', null, { size: 72 });
-    headArt(s, 'v5-cabinet', 420);
     const T = [
       ['aaanimal-studio/', '', 'root'],
       ['├─ native/', 'C 코어 · 파일 20개', 'c'],
@@ -80,7 +77,6 @@ export const DESIGN_SCENES = {
   cheader(root) {
     const s = scene(root), el = s.el;
     title(s, K, '<em>.h</em>는 메뉴판, <em>.c</em>는 주방', null, { size: 72 });
-    headArt(s, 'v5-menu', 420);
     const H = codeN(s, 140, 280, 860, [[1, '#ifndef FAUNA_H'], [20, 'typedef struct { uint32_t v[3]; } Triangle;'], [22, 'typedef struct { unsigned char *rgba; uint32_t width, height; } Photo;'], [100, 'int photo_prepare(const Photo *source, Photo *out, wchar_t *error);'], [104, 'void mesh_free(Mesh *mesh);'], [128, '#endif']], { file: 'native/fauna.h  (128줄 중 일부)', size: 18, at: 300 });
     // 오른쪽: #include "fauna.h" 하는 파일 19개(native/*.c 18개 + macos/App.m)
     const F = ['body.c', 'cli.c', 'detail.c', 'export.c', 'form.c', 'gbif.c', 'image.c', 'mesh.c', 'observed.c', 'pipeline.c', 'platform.c', 'platform_tests.c', 'references.c', 'shape.c', 'simplify.c', 'style.c', 'tests.c', 'volume.c', 'App.m'];
@@ -108,7 +104,6 @@ export const DESIGN_SCENES = {
   cbuild(root) {
     const s = scene(root), el = s.el;
     title(s, K, '.c 파일들이 <em>프로그램</em>이 되기까지', null, { size: 72 });
-    headArt(s, 'v5-factory', 430);
     // CMakeLists.txt add_library(aaanimal_core …) 의 소스 16개
     const SRC = ['platform', 'image', 'mesh', 'simplify', 'style', 'body', 'shape', 'detail', 'observed', 'volume', 'form', 'export', 'pipeline', 'references', 'gbif', 'cJSON'];
     const chips = SRC.map((n, i) => { const d = h(el, 'src' + (n === 'cJSON' ? ' lent' : ''), { left: px(140 + (i % 2) * 190), top: px(290 + Math.floor(i / 2) * 56) }, `<b data-c="${n}.c" data-o="${n}.o"></b>`); s.fade(d, 300 + i * 40, 300); return d; });
@@ -144,7 +139,6 @@ export const DESIGN_SCENES = {
   ccall(root) {
     const s = scene(root), el = s.el;
     title(s, K, '버튼 한 번 → <em>함수들이 차례로</em>', null, { size: 72 });
-    headArt(s, 'v5-train', 440);
     s.rise(h(el, 'chip', { left: '140px', top: '256px' }, '맥 앱 버튼 → <b style="font-family:var(--mono)">App.m:117 fs_generate(j)</b>'), 300);
     const L = [[25, 'photo_load(job->input,&photo,job->error)'], [28, 'fs_python(job,L"segment",input,mask,log)'], [31, 'references_collect(job,directory,input)'], [33, 'photo_prepare(&cutout,&normalized,job->error)'], [34, 'mesh_read_raw(raw,&original,job->error)'], [36, 'references_complete(job,directory,&original,&colored)'], [45, 'mesh_observed(job,&cutout,depth_path,&colored,&observed)'], [48, 'references_volume(job,directory,&cutout,&colored,&observed)'], [51, 'mesh_form_model(job,directory,&cutout,&colored,&reduced)'], [135, 'mesh_export(directory,result,job->formats, … )']];
     const FS = 19, C = codeN(s, 140, 340, 800, L, { file: 'native/pipeline.c · fs_generate 안에서 부르는 함수만', size: FS, at: 400 });
@@ -174,7 +168,6 @@ export const DESIGN_SCENES = {
   cgoto(root) {
     const s = scene(root), el = s.el;
     title(s, K, '실패하면 <em>정리하러 간다</em> (goto done)', null, { size: 72 });
-    headArt(s, 'v5-stones', 440);
     const L = [[25, 'if(… !photo_load(job->input,&photo,job->error) …)goto done;'], [31, 'if(!references_collect(job,directory,input))goto done;'], [33, 'if(… !photo_prepare(&cutout,&normalized,job->error) …)goto done;'], [34, 'if(!fs_python(job,L"infer",prepared,raw,log) …)goto done;'], ['', '/* … 모든 단계가 같은 모양 … */'], [143, '… ok=1;fs_status(job,L"생성 완료");'], [144, 'done:'], [149, 'photo_free(&photo); … mesh_free(&original); … return ok;']];
     const C = codeN(s, 140, 290, 1000, L, { file: 'native/pipeline.c  (일부)', size: 21, at: 300 });
     const marks = [0, 1, 2, 3].map(r => { const m = h(el, 'mark2', { left: '1150px', top: px(290 + 30 + 26 + r * 34 + 2) }, ''); return m; });
@@ -203,7 +196,6 @@ export const DESIGN_SCENES = {
   cwalk(root) {
     const s = scene(root), el = s.el;
     title(s, '05 · 코드 쉽게 보기', '함수 하나 끝까지: <em>photo_prepare</em>', null, { size: 64 });
-    headArt(s, 'v5-recipe', 380, 1400, 40);
     const L = [[58, 'uint32_t xmin=p->width,ymin=p->height,xmax=0,ymax=0;'], [60, 'for(uint32_t y=0;y<p->height;y++)for(uint32_t x=0;x<p->width;x++) {'], [61, '  if(p->rgba[((size_t)y*p->width+x)*4+3]>32){'], [62, '    if(x<xmin)xmin=x;if(x>xmax)xmax=x;if(y<ymin)ymin=y;if(y>ymax)ymax=y;'], [65, 'if(xmin>xmax||ymin>ymax){fs_error(error,L"피사체를 …");return 0;}'], [66, 'uint32_t w=xmax-xmin+1,h=ymax-ymin+1;'], [67, 'uint32_t side=(uint32_t)ceil((w>h?w:h)/0.85), ox=(side-w)/2,oy=(side-h)/2;'], [68, 'out->rgba=malloc((size_t)side*side*4); …'], [70, 'for(i…side*side…){memset(out->rgba+4*i,128,3);out->rgba[4*i+3]=255;}'], [71, 'for(uint32_t y=0;y<h;y++)for(uint32_t x=0;x<w;x++) {'], [74, '  for(c…3…)d[c]=(s[c]*s[3]+128*(255-s[3])+127)/255;']];
     const C = codeN(s, 140, 250, 960, L, { file: 'native/image.c  56 · 77 (일부)', size: 18, at: 300 });
     // 변수 상자
@@ -265,47 +257,7 @@ export const DESIGN_SCENES = {
     return s;
   },
 
-  // ---------- 05장 맨 앞: 코드 설계 규칙 4가지(두괄식). 카드가 하나씩 앞으로 나온다 ----------
-  cdesign(root) {
-    const s = scene(root), el = s.el;
-    title(s, '05 · 코드 설계 한눈에', '코드 설계 <em>규칙 4가지</em>', null, { size: 72 });
-    const R = [
-      ['v6-rule-split', '파일마다<br><em>한 가지 일</em>', 'image.c  → 사진\nexport.c → 저장', ['ctree', 'cbuild']],
-      ['v6-rule-conduct', '함수 하나가<br><em>순서대로</em> 부른다', 'fs_generate()\n → 함수 10개', ['ccall']],
-      ['v6-rule-cleanup', '실패하면<br><em>한 곳</em>에서 정리', 'return 0;  // 실패\ngoto done; → free()', ['cgoto']],
-      ['v6-rule-parcel', 'AI와는<br><em>파일</em>로 주고받는다', 'FRG1 사진  →\n← FMS1 3D 모양', ['cfile', 'ccancel']],
-    ];
-    const cards = R.map(([a, t, c, pg], i) => {
-      const w = h(el, '', { position: 'absolute', left: px(140 + i * 418), top: '290px', width: '390px' });
-      s.rise(w, 250 + i * 140, { dy: 50 });
-      const n = pg.map(pageOf);
-      return h(w, 'rcard', {}, `<img src="${ART(a)}" alt=""><div class="rt"><span class="no">${i + 1}</span><span>${t}</span></div><pre class="rc">${c}</pre><div class="pg">→ ${n.length > 1 ? `${n[0]}–${n[1]}` : n[0]}장에서 실제 코드</div>`);
-    });
-    stepper(s, i => cards.forEach((c, k) => c.classList.toggle('on', k === i)), [3200, 3200, 3200, 3600], { start: 1600, still: -1 });
-    return s;
-  },
 
-  // ---------- C 문법 지도: 수업 문법이 실제로 어디에 쓰였나 ----------
-  cgram(root) {
-    const s = scene(root), el = s.el;
-    title(s, '05 · C 문법이 쓰인 곳', '수업에서 배운 C 문법, <em>여기에</em> 썼다', null, { size: 72 });
-    s.rise(img(el, ART('v6-toolbox'), 'art', { left: '80px', top: '330px', width: '840px' }), 200, { dy: 40 });
-    const R = [
-      ['struct', '점 · 삼각형을 한 묶음으로', ['cstruct']],
-      ['배열[번호]', '삼각형이 점 번호로 칸을 찾는다', ['cindex']],
-      ['malloc · free', '필요한 만큼 빌리고 돌려준다', ['cmalloc']],
-      ['for 안에 for', '사진의 모든 칸을 훑는다', ['cloop', 'cwalk']],
-      ['for + break', '통과하면 바로 멈춘다', ['cbudget']],
-    ];
-    const rows = R.map(([c, t, pg], i) => {
-      const w = h(el, '', { position: 'absolute', left: '960px', top: px(290 + i * 124), width: '840px' });
-      s.custom(w, [{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }], 300 + i * 120, 500);
-      const n = pg.map(pageOf);
-      return h(w, 'gram', {}, `<span class="no">${i + 1}</span><code>${c}</code><span>${t}</span><small>${n.join(' · ')}장</small>`);
-    });
-    stepper(s, i => rows.forEach((r, k) => r.classList.toggle('on', k === i)), [2600, 2600, 2600, 2600, 3000], { start: 1600, still: -1 });
-    return s;
-  },
 
   // ---------- 면 예산: 삼각형 900개로 먼저 → 닮았으면 break, 아니면 다음 칸 ----------
   // native/style.c 383–392 · fauna.h:10–11(BASE 900, MAX 2400) · 실제 실행 값은 data/run.json(iou 0.953, rmse 0.030, final 900)
