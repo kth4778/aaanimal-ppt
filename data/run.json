@@ -1,0 +1,51 @@
+{
+ "minutes": 9,
+ "video": "media/run/timelapse.mp4",
+ "glb": "media/models/run-model.glb",
+ "original": 68844,
+ "final": 900,
+ "iou": 0.9529713114754098,
+ "rmse": 0.03034359738257665,
+ "species": "Vulpes vulpes",
+ "downloaded": 12,
+ "used": 4,
+ "observedBefore": 0.8698303181034137,
+ "observedAfter": 0.9496658856200643,
+ "depth": "media/run/depth.jpg",
+ "pose": "media/run/pose.jpg",
+ "refs": [
+  {
+   "src": "media/run/reference-0.jpg",
+   "cap": "JannettevanderBoon · CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Fox_standing_in_the_snow.jpg"
+  },
+  {
+   "src": "media/run/reference-2.jpg",
+   "cap": "Acabashi · CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:City_of_London_Cemetery,_Newham,_London_England_-_fox_10.jpg"
+  },
+  {
+   "src": "media/run/reference-3.jpg",
+   "cap": "JannettevanderBoon · CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Fox_standing_in_the_snow_(cropped).jpg"
+  },
+  {
+   "src": "media/run/reference-11.jpg",
+   "cap": "Famartin · CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:2024-11-25_10_09_33_A_Red_Fox_standing_on_a_snow_board_at_a_weather_station_in_Ewing_Township,_Mercer_County,_New_Jersey.jpg"
+  }
+ ],
+ "statuses": [
+  "C에서 사진을 읽고 방향·크기를 정리하는 중",
+  "BioCLIP으로 동물 종을 자동 판별하는 중",
+  "Vulpes vulpes · C에서 같은 종의 참고 사진을 수집하는 중",
+  "참고 사진 AI 분석 중 · 1/12",
+  "C에서 피사체 여백·배경을 전처리하는 중",
+  "TripoSR 입체 형상 추론 중 · 1/1",
+  "같은 종·자세의 참고 사진에서 가려진 몸통 형상을 추정하는 중",
+  "다른 각도의 참고 얼굴을 TripoSR로 입체화하는 중",
+  "C에서 참고 머리와 다리를 실제 입체 표면으로 연결하는 중",
+  "C에서 눈 무늬를 지우고 각진 로우폴리 면을 만드는 중",
+  "저장 완료"
+ ]
+}
