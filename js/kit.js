@@ -91,6 +91,8 @@ export function zoomNode(mg, node, o = {}) {
   const dim = h(mg, 'spot-dim' + (o.dark ? ' dark' : ''));
   const c = node.cloneNode(true), cs = getComputedStyle(node);
   ZCOPY.forEach(p => { c.style[p] = cs[p]; });
+  // 바탕이 투명한 그림 · 카드는 흰 바탕을 깐다(뒤 장면이 비쳐 겹쳐 보이지 않게)
+  if (/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) && cs.backgroundImage === 'none') { c.style.backgroundColor = '#fff'; c.style.borderRadius = cs.borderRadius === '0px' ? '14px' : cs.borderRadius; }
   // 2D 캔버스는 복제하면 비므로 그림을 옮겨 그린다
   const src = node.tagName === 'CANVAS' ? [node] : [...node.querySelectorAll('canvas')], dst = c.tagName === 'CANVAS' ? [c] : [...c.querySelectorAll('canvas')];
   src.forEach((sv, i) => { try { dst[i].getContext('2d').drawImage(sv, 0, 0); } catch { } });
