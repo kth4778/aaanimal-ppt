@@ -62,8 +62,12 @@ export const DESIGN_SCENES = {
     const groups = squarify([{ v: 3671, k: 'c', L: C }, { v: 600, k: 'py', L: P }, { v: 171, k: 'oc', L: O }], MX, MY, MW, MH);
     let n = 0;
     groups.forEach(g => squarify(g.L.map(([name, v]) => ({ name, v })), g.x, g.y, g.w, g.h).forEach(t => {
-      const lab = t.w > 118 && t.h > 58 ? `<b>${t.name}</b><span>${t.v}줄</span>` : t.w > 86 && t.h > 30 ? `<b>${t.name}</b>` : '';
-      const d = h(el, 'tile ' + g.k, { left: px(t.x + 2), top: px(t.y + 2), width: px(t.w - 4), height: px(t.h - 4) }, lab);
+      // 이름이 다 들어갈 때만 쓴다(잘린 이름 「tripos…」 대신 작은 글씨, 그래도 안 들어가면 비움)
+      // 긴 이름은 _ 뒤에서 줄을 바꾼다(triposr_ / bridge.py)
+      const segs = t.name.split(/(?<=_)/), L = Math.max(...segs.map(x => x.length)), nl = segs.length;
+      const big = t.w - 24 >= L * 11.2, sm = t.w - 18 >= L * 8.9, nm = t.name.replace(/_/g, '_<wbr>');
+      const lab = big && t.h > nl * 22 + 44 ? `<b>${nm}</b><span>${t.v}줄</span>` : (big || sm) && t.h > nl * (big ? 22 : 17) + 16 ? `<b>${nm}</b>` : '';
+      const d = h(el, 'tile ' + g.k + (!big && sm ? ' sm' : ''), { left: px(t.x + 2), top: px(t.y + 2), width: px(t.w - 4), height: px(t.h - 4) }, lab);
       s.pop(d, 1300 + n++ * 55, { s: .5 });
     }));
     const st = h(el, 'big', { left: '1000px', top: '842px', fontSize: '30px' }, '<span class="tc">C 3,671줄</span> · <span class="ta">Python 600줄</span> · <span class="tf">Objective-C 171줄</span>');
@@ -154,7 +158,11 @@ export const DESIGN_SCENES = {
       const go = () => {
         hlRows(C, i >= 0 ? [ST[i][0]] : []);
         cards.forEach((c, j) => c.classList.toggle('on', i >= 0 && ST[i][1] === j));
-        if (i >= 0) { const [r, f] = ST[i], cx = 1010 + (f % 2) * 390, cy = 330 + Math.floor(f / 2) * 124 + 50, y0 = rowY(r); link.setAttribute('d', `M944,${y0} C980,${y0} ${cx - 40},${cy} ${cx - 4},${cy}`); }
+        if (i >= 0) {
+          const [r, f] = ST[i], cx = 1010 + (f % 2) * 390, top = 330 + Math.floor(f / 2) * 124, cy = top + 50, y0 = rowY(r);
+          // 왼쪽 줄 카드: 왼쪽 변으로 바로. 오른쪽 줄 카드: 위쪽 카드 틈(top-12)을 따라가 윗변으로 내려온다(왼쪽 카드를 가로지르지 않게)
+          link.setAttribute('d', f % 2 === 0 ? `M944,${y0} C980,${y0} ${cx - 40},${cy} ${cx - 4},${cy}` : `M944,${y0} C985,${y0} 975,${top - 12} 1010,${top - 12} L${cx + 30},${top - 12} Q${cx + 60},${top - 12} ${cx + 60},${top - 2}`);
+        }
         link.style.opacity = i >= 0 ? 1 : 0;
       };
       if (anim) go(); else instant(el, go);
@@ -172,7 +180,7 @@ export const DESIGN_SCENES = {
     const C = codeN(s, 140, 290, 1000, L, { file: 'native/pipeline.c  (일부)', size: 21, at: 300 });
     const marks = [0, 1, 2, 3].map(r => { const m = h(el, 'mark2', { left: '1150px', top: px(290 + 30 + 26 + r * 34 + 2) }, ''); return m; });
     // 오른쪽: 함수 약속 — 성공 1, 실패 0 + 이유
-    const P = codeN(s, 1220, 560, 560, [[65, 'if(xmin>xmax||ymin>ymax){'], [65, '  fs_error(error,L"피사체를 찾지 못했습니다. …");'], [65, '  return 0;}'], [76, 'return 1;']], { file: 'native/image.c · photo_prepare 끝부분', size: 18, at: 500 });
+    const P = codeN(s, 1220, 560, 560, [[65, 'if(xmin>xmax||ymin>ymax){'], ['', '  fs_error(error,L"피사체를 찾지 못했습니다. …");'], ['', '  return 0;}'], [76, 'return 1;']], { file: 'native/image.c · photo_prepare 끝부분', size: 18, at: 500 });
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'wires'); svg.setAttribute('viewBox', '0 0 1920 1080'); el.appendChild(svg);
     const ry = r => 290 + 30 + 26 + r * 34 + 17;
     const jump = document.createElementNS('http://www.w3.org/2000/svg', 'path'); jump.setAttribute('class', 'jump'); jump.setAttribute('d', `M1146,${ry(2)} C1210,${ry(2) + 40} 1210,${ry(6) - 30} 1146,${ry(6)}`); svg.appendChild(jump);
@@ -208,7 +216,7 @@ export const DESIGN_SCENES = {
     const GW = 40, GH = 30, OX = 4, OY = 4, CS = 14, X0 = 1180, Y0 = 300;
     const cv = document.createElement('canvas'); cv.width = GW * CS; cv.height = GH * CS; Object.assign(cv.style, { position: 'absolute', left: px(X0), top: px(Y0), borderRadius: '10px', boxShadow: '0 14px 30px rgba(40,35,25,.14)', transition: 'opacity .5s' }); const cvw = h(el, '', { position: 'absolute', left: '0', top: '0' }); cvw.appendChild(cv); s.fade(cvw, 400);
     const out = document.createElement('canvas'); out.width = out.height = 418; Object.assign(out.style, { position: 'absolute', left: px(X0 + 71), top: px(Y0 + 1), borderRadius: '10px', boxShadow: '0 14px 30px rgba(40,35,25,.14)', opacity: 0, transition: 'opacity .5s' }); el.appendChild(out);
-    const cvLab = h(el, 'lab', { left: px(X0), top: px(Y0 + GH * CS + 14), fontSize: '21px' }, ''); s.fade(cvLab, 600);
+    const cvLab = h(el, 'lab', { left: px(X0), top: px(Y0 + 498), fontSize: '21px' }, ''); s.fade(cvLab, 600);   // 정사각형 점선(아래 끝 ≈ Y0+483) 밖
     const band = h(el, 'scanband', { left: px(X0), width: px(GW * CS), height: px(CS), top: px(Y0) });
     const box = h(el, 'bbox', {});
     const sq = h(el, 'sqbox', {}, '<span>정사각형 · 동물이 85%</span>');

@@ -97,7 +97,7 @@ export const REAL_SCENES = {
       const c = h(el, 'print', { left: px(x), top: px(y), width: '250px', padding: '10px 10px 12px', transition: 'opacity .4s, filter .4s, box-shadow .4s' });
       img(c, r.src, '', { width: '100%', height: '170px', objectFit: 'cover' });
       h(c, 'cap', { fontSize: '19px', paddingTop: '8px' }, `${ko(r.view)} · ${ko(r.pose)}`);
-      h(c, '', { fontSize: '15px', color: '#8A938E', fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, `${r.author} · ${r.license}`);
+      h(c, '', { fontSize: '15px', color: '#8A938E', fontWeight: '600', lineHeight: '1.3', wordBreak: 'break-word' }, `${r.author} · ${r.license}`);
       const st = h(c, '', { position: 'absolute', right: '-12px', top: '-12px', width: '58px', height: '58px', borderRadius: '50%', display: 'grid', placeItems: 'center', font: '900 34px var(--font)', color: '#fff', background: r.sel ? 'var(--c)' : '#B91C1C', opacity: 0 }, r.sel ? '✓' : '✕');
       s.pop(c, 200 + i * 90, { s: .85 });
       return [c, st, r.sel];
@@ -135,6 +135,7 @@ export const REAL_SCENES = {
       svg.appendChild(l); const len = Math.hypot(x2 - x1, y2 - y1); l.style.strokeDasharray = len;
       s.custom(l, [{ strokeDashoffset: len }, { strokeDashoffset: 0 }], 2600 + i * 90, 350, 'ease-out');
     });
+    const names = [];   // 이름은 점을 다 그린 뒤 맨 위에 얹는다(뒤에 그린 점이 글자를 가리지 않게)
     const NAME = { left_eye: '눈', nose: '코', neck: '목', tail_root: '꼬리', left_shoulder: '어깨', left_front_paw: '앞발', left_knee: '무릎', left_back_paw: '뒷발' };
     R.points.filter(p => p.s >= .3).forEach((p, i) => {
       const [x, y] = xy(p.n);
@@ -142,8 +143,9 @@ export const REAL_SCENES = {
       Object.entries({ cx: x, cy: y, r: 13, fill: '#E0742C', stroke: '#fff', 'stroke-width': 4 }).forEach(([k, v]) => c.setAttribute(k, v));
       svg.appendChild(c); c.style.transformOrigin = `${x}px ${y}px`; c.style.transformBox = 'view-box';
       s.custom(c, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.5)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], 600 + i * 110, 450);
-      if (NAME[p.n]) { const t = document.createElementNS(svg.namespaceURI, 'text'); Object.entries({ x: x + 18, y: y - 16, fill: '#fff', 'font-size': 26, 'font-weight': 800, stroke: '#16201D', 'stroke-width': 5, 'paint-order': 'stroke' }).forEach(([k, v]) => t.setAttribute(k, v)); t.textContent = NAME[p.n]; svg.appendChild(t); s.fade(t, 700 + i * 110, 300); }
+      if (NAME[p.n]) { const t = document.createElementNS(svg.namespaceURI, 'text'); Object.entries({ x: x + 18, y: y - 16, fill: '#fff', 'font-size': 26, 'font-weight': 800, stroke: '#16201D', 'stroke-width': 5, 'paint-order': 'stroke' }).forEach(([k, v]) => t.setAttribute(k, v)); t.textContent = NAME[p.n]; names.push(t); s.fade(t, 700 + i * 110, 300); }
     });
+    names.forEach(t => svg.appendChild(t));
     chip(s, 'RTMPose · 머리 정렬과 다리 모양의 <b>힌트</b>', 'aisoft', 1270, 900, 3600);
     return s;
   },
@@ -152,7 +154,7 @@ export const REAL_SCENES = {
   depth3d(root) {
     const s = scene(root), el = s.el;
     title(s, '03 · 실제 분석', '사진에 <em>깊이</em>를 더하면', null, { size: 68 });
-    print(s, 'media/real/red-fox.jpg', 150, 300, 420, 280, { rot: 1.5, cap: '입력 사진 → Python depth(Depth Anything V2)', at: 200 });
+    print(s, 'media/real/red-fox.jpg', 150, 300, 420, 280, { rot: 1.5, cap: '입력 사진 → Python depth', at: 200 });
     print(s, 'media/run/depth.jpg', 150, 680, 420, 280, { rot: -2, cap: '깊이 지도 · 밝을수록 가깝다', at: 500 });
     const box = h(el, '', { position: 'absolute', left: '700px', top: '250px', width: '1120px', height: '760px' }); s.fade(box, 300);
     let r3 = null, raf = 0;
@@ -182,7 +184,7 @@ export const REAL_SCENES = {
     };
     s.onPlay(() => mount(true)); s.onStill(() => mount(false));
     s.onLeave(() => { cancelAnimationFrame(raf); if (r3) { r3.ren.dispose(); r3.ren.forceContextLoss?.(); r3.ren.domElement.remove(); r3 = null; } });
-    chip(s, 'Depth Anything V2 · 점 24,576개 (실제 결과를 줄인 것)', 'aisoft', 760, 960, 3400);
+    chip(s, 'Depth Anything V2 · 점 24,576개 (실제 결과를 줄인 것)', 'aisoft', 760, 985, 3400);
     return s;
   },
 
@@ -283,7 +285,7 @@ export const REAL_SCENES = {
         }
         g.putImageData(out, 0, 0);
         const iou = uni ? inter / uni : 1; minIoU = Math.min(minIoU, iou);
-        if (j === 0) { bigC.getContext('2d').putImageData(out, 0, 0); bigL.innerHTML = `「앞」 크게 보기<br><span class="tm" style="font-size:20px">128 × 128칸</span><br>겹친 칸 <b>${inter.toLocaleString('ko-KR')}</b><br>÷ 칠해진 칸 <b>${uni.toLocaleString('ko-KR')}</b><br>= <b class="tc">${iou.toFixed(3)}</b>`; }
+        if (j === 0) { bigC.getContext('2d').putImageData(out, 0, 0); bigL.innerHTML = `「앞」 크게 보기<br><span class="tm" style="font-size:22px">128 × 128칸</span><br>겹친 칸 <b>${inter.toLocaleString('ko-KR')}</b><br>÷ 칠해진 칸 <b>${uni.toLocaleString('ko-KR')}</b><br>= <b class="${iou >= .94 ? 'tc' : 'tf'}">${iou.toFixed(3)}</b>`; }   // 기준(0.94) 미달이면 주황
         labs[j].innerHTML = `${names[j]} <span style="color:${iou >= .94 ? 'var(--c)' : 'var(--warn)'}">${iou.toFixed(3)}</span>`;
       });
       res.innerHTML = `원본 3,000면 vs <span class="tf">${L[i][1]}</span> · 가장 낮은 값 <span style="color:${minIoU >= .94 ? 'var(--c)' : 'var(--warn)'}">${minIoU.toFixed(3)}</span> <span class="tm" style="font-size:24px">(C 프로그램: ${L[i][2].toFixed(3)})</span>`;

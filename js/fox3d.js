@@ -31,7 +31,9 @@ export function viewer(box, url, o = {}) {
     if (o.wire) {
       const grp = new THREE.Group();
       model.updateMatrixWorld(true);
-      model.traverse(m => { if (m.isMesh) { const w = new THREE.LineSegments(new THREE.WireframeGeometry(m.geometry), new THREE.LineBasicMaterial({ color: o.wireColor || 0x16201d, transparent: true, opacity: o.wire })); w.matrixAutoUpdate = false; w.matrix.copy(m.matrixWorld); grp.add(w); } });
+      // 돌고 있는 받침(pivot)의 회전을 빼고 모델 기준으로만 — 안 빼면 바꿔 끼울 때마다 선이 한 번 더 돌아간다
+      const inv = pivot.matrixWorld.clone().invert();
+      model.traverse(m => { if (m.isMesh) { const w = new THREE.LineSegments(new THREE.WireframeGeometry(m.geometry), new THREE.LineBasicMaterial({ color: o.wireColor || 0x16201d, transparent: true, opacity: o.wire })); w.matrixAutoUpdate = false; w.matrix.copy(inv).multiply(m.matrixWorld); grp.add(w); } });
       wire = grp; pivot.add(wire);
     }
     frame();

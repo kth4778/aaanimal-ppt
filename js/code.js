@@ -34,7 +34,7 @@ export const CODE_SCENES = {
     const pop = h(el, 'lpop', { left: px(L5 - 230), top: '772px' }, '<span><i>p[0]</i>x</span><span class="y"><i>p[1]</i>y</span><span><i>p[2]</i>z</span>');
     // 번호 → 사물함 화살표
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'wires'); svg.setAttribute('viewBox', '0 0 1920 1080'); el.appendChild(svg);
-    const arrowTo = (x0) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', `M${x0},448 C${x0},540 ${L5},520 ${L5},592`); p.setAttribute('class', 'jump'); svg.appendChild(p); return p; };
+    const arrowTo = (x0) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', `M${x0},448 C${x0},520 ${L5},500 ${L5},556`); /* 사물함 번호(5) 위에서 멈춘다 */ p.setAttribute('class', 'jump'); svg.appendChild(p); return p; };
     const A0 = arrowTo(TX + 100), A1 = arrowTo(TX + TS + 100);   // 각 카드의 첫 칸(v[0]) 가운데
     const bub = h(el, 'say', { left: '140px', top: '900px', fontSize: '30px', opacity: 0, transition: 'opacity .5s' }, '이웃 삼각형이 <b>같은 5번 점</b>을 같이 쓴다 → 점 하나만 옮겨도 둘 다 따라온다');
     const show = (i, anim) => {
@@ -124,8 +124,8 @@ export const CODE_SCENES = {
     title(s, '06 · 출처', '참고자료와 <em>출처</em>', null, { size: 76 });
     const R = [['R1', 'TripoSR 논문·공식 모델', 'arxiv.org/abs/2403.02151'], ['R2', 'QEM 원리 · Garland·Heckbert', 'cs.cmu.edu/~garland/quadrics'], ['R3', 'Depth Anything V2 Small', 'huggingface.co/depth-anything/Depth-Anything-V2-Small-hf'], ['R4', 'cJSON', 'github.com/DaveGamble/cJSON'], ['R5', 'cgltf', 'github.com/jkuhlmann/cgltf'], ['R6', '여우 사진 · Uoaei1', 'commons.wikimedia.org/wiki/File:Vulpes_vulpes_Mallnitz_01.jpg'], ['R7', 'CC BY-SA 4.0', 'creativecommons.org/licenses/by-sa/4.0']];
     R.forEach(([k, a, b], i) => { const r = h(el, '', { position: 'absolute', left: '140px', top: px(280 + i * 92), whiteSpace: 'nowrap' }, `<b style="color:var(--c);font-size:22px;margin-right:22px">${k}</b><b style="font-size:26px">${a}</b><div style="margin-left:56px;font:600 19px var(--mono);color:var(--muted)">${b}</div>`); s.custom(r, [{ opacity: 0 }, { opacity: 1 }], 200 + i * 100, 400); });
-    note(s, 1260, 290, 540, '<h4>사진 크레딧</h4>Uoaei1, “Vulpes vulpes Mallnitz 01.jpg”, CC BY-SA 4.0 · 참고 사진은 각 장에 저자·라이선스 표기 · FRG1 · FMS1 예시(정리된 사진 · 그 3D)는 JannettevanderBoon 사진(CC BY-SA 4.0)을 앱이 변환한 것', { at: 900, size: 22 });
-    note(s, 1260, 600, 540, '<h4>이 발표의 그림</h4>앱 화면 · 3D 모델 · 숫자 = 실제 실행·기획서 기록<br>종이접기 그림 = gpt-image 설명용', { at: 1100, size: 22, rot: 1 });
+    note(s, 1220, 290, 540, '<h4>사진 크레딧</h4>Uoaei1, “Vulpes vulpes Mallnitz 01.jpg”, CC&nbsp;BY&#8209;SA&nbsp;4.0 · 참고 사진은 각 장에 저자·라이선스 표기 · FRG1 · FMS1 예시(정리된 사진 · 그 3D)는 JannettevanderBoon 사진(CC&nbsp;BY&#8209;SA&nbsp;4.0)을 앱이 변환한 것', { at: 900, size: 22 });
+    note(s, 1220, 600, 540, '<h4>이 발표의 그림</h4>앱 화면 · 3D 모델 · 숫자 = 실제 실행·기획서 기록<br>종이접기 그림 = gpt-image 설명용', { at: 1100, size: 22, rot: 1 });
     s.rise(h(el, 'lab', { left: '140px', top: '960px', fontSize: '20px' }, '코드: github.com/HighDpsHotCat/aaanimal-studio (main 995fb71)'), 1400);
     return s;
   },

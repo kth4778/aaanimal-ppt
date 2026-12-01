@@ -7,6 +7,7 @@ import { REAL_SCENES } from './real.js';
 import { PROCESS_SCENES, stepper } from './process.js';
 import { DEV_SCENES } from './dev.js';
 import { DESIGN_SCENES } from './design.js';
+import { addCover, COVERS } from './cover.js';
 
 const RUN = await fetch('data/run.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 const PDF = n => `media/pdf/${n}.jpg`;
@@ -21,7 +22,6 @@ export const SCENES = {
     s.rise(h(el, 'kicker', { left: '140px', top: '190px' }, 'C언어 팀 프로젝트 · AAAnimal Studio'), 0);
     s.rise(h(el, 'title', { left: '140px', top: '250px', fontSize: '118px', lineHeight: '1.1' }, '사진 한 장을<br><em>3D 동물</em>로'), 120);
     s.rise(h(el, 'sub', { left: '146px', top: '540px', fontSize: '36px', color: '#16201D', fontWeight: '700' }, 'C와 오픈소스로 만든 동물 3D 모델링 프로그램'), 320);
-    s.rise(h(el, 'sub', { left: '146px', top: '930px', fontSize: '26px' }, '발표 · 팀원 이름 TBD'), 900);
     art(s, 'hero-photo-to-3d', 880, 230, 1000, { at: 250, float: true });
     return s;
   },
@@ -42,14 +42,15 @@ export const SCENES = {
   apptour(root) {
     const s = scene(root), el = s.el;
     title(s, '01 · 실제 앱', '버튼 몇 번이면 <em>끝</em>', null, { size: 76 });
-    const X = 120, Y = 270, WW = 1140, K = WW / 2360;
+    const X = 140, Y = 262, WW = 1060, K = WW / 2360;
     win(s, APP('app_loaded'), X, Y, WW, { at: 200 });
     const P = [[60, 180, 520, 380, '사진 넣기'], [40, 640, 580, 330, '파일 형식 고르기'], [40, 1010, 580, 110, '3D 생성하기'], [650, 190, 1640, 1350, '돌려 보기']];
     P.forEach(([x, y, w, hh, t], i) => {
       const at = 800 + i * 600;
       const r = h(el, '', { position: 'absolute', left: px(X + x * K), top: px(Y + y * K), width: px(w * K), height: px(hh * K), border: '6px solid var(--fox)', borderRadius: '14px' });
       s.custom(r, [{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'none' }], at, 450);
-      const b = h(el, '', { position: 'absolute', left: px(X + x * K + 10), top: px(Y + y * K + 10), width: '54px', height: '54px', borderRadius: '50%', background: 'var(--fox)', color: '#fff', display: 'grid', placeItems: 'center', font: '900 28px var(--font)', zIndex: 3 }, String(i + 1));
+      const b = h(el, '', { position: 'absolute', left: px(X + x * K - 30), top: px(Y + y * K - 22),   // 번호는 틀 바깥 왼쪽 위(앱 글자를 가리지 않게)
+      width: '54px', height: '54px', borderRadius: '50%', background: 'var(--fox)', color: '#fff', display: 'grid', placeItems: 'center', font: '900 28px var(--font)', zIndex: 3 }, String(i + 1));
       s.pop(b, at + 100);
       big(s, `<span class="tf">${i + 1}</span>  ${t}`, 1340, 330 + i * 150, 46, at + 150);
     });
@@ -69,8 +70,10 @@ export const SCENES = {
     }
     // 오른쪽: 이 실행에서 앱 상태 줄에 실제로 뜬 문구(data/run.json)
     s.rise(h(s.el, 'lab', { left: '1270px', top: '268px', fontSize: '21px' }, '● 앱 상태 줄에 실제로 뜬 문구'), 400);
+    // 카드 길이가 달라도 간격이 같게: 세로로 쌓는 목록 안에 넣는다
+    const list = h(s.el, '', { position: 'absolute', left: '1270px', top: '310px', width: '510px', display: 'flex', flexDirection: 'column', gap: '14px' });
     (RUN?.statuses || []).filter((_, i) => [0, 1, 2, 5, 9, 10].includes(i)).forEach((t, i) =>
-      s.rise(h(s.el, 'dstat', { left: '1270px', top: px(310 + i * 108) }, `<b>${i + 1}</b><span>${t}</span>`), 600 + i * 450));
+      s.rise(h(list, 'dstat', { position: 'relative' }, `<b>${i + 1}</b><span>${t}</span>`), 600 + i * 450));
     if (RUN) big(s, `약 ${RUN.minutes}분 → <span class="tf">23초</span>`, 1300, 150, 40, 400);
     return s;
   },
@@ -105,13 +108,17 @@ export const SCENES = {
     const scan = h(el, '', { position: 'absolute', left: px(G0x - 8), width: px(GW * (CS + gap) + 16), height: px(CS + 6), border: '3px solid #16201D', borderRadius: '6px', top: px(G0y - 3), opacity: 0, zIndex: 3 });
     const bb = h(el, '', { position: 'absolute', border: '5px solid var(--fox)', borderRadius: '6px', opacity: 0, zIndex: 3 });
     const sq = h(el, '', { position: 'absolute', border: '4px dashed #13695A', borderRadius: '6px', opacity: 0, zIndex: 3 });
-    let data = null;
-    const ready = fetch('data/cutgrid.json').then(r => r.json()).then(d => { data = d; });
+    let data = null, x0 = OX, x1 = OX + 31, y0 = OY, y1 = OY + 23;
+    // 상자 = 실제 동물 칸(투명도 > 32)의 맨 왼쪽 · 오른쪽 · 위 · 아래
+    const ready = fetch('data/cutgrid.json').then(r => r.json()).then(d => {
+      data = d; let a = 1e9, b = 1e9, c = -1, e = -1;
+      for (let gy = 0; gy < d.h; gy++) for (let gx = 0; gx < d.w; gx++) if (d.cells[gy * d.w + gx][3] > 32) { a = Math.min(a, gx); c = Math.max(c, gx); b = Math.min(b, gy); e = Math.max(e, gy); }
+      if (c >= 0) { x0 = OX + a; x1 = OX + c; y0 = OY + b; y1 = OY + e; }
+    });
     const cellOf = (x, y) => { const gx = x - OX, gy = y - OY; if (gx < 0 || gy < 0 || gx >= data.w || gy >= data.h) return null; return data.cells[gy * data.w + gx]; };
     const setBox = (node, x0, y0, x1, y1) => Object.assign(node.style, { left: px(G0x + x0 * (CS + gap) - 6), top: px(G0y + y0 * (CS + gap) - 6), width: px((x1 - x0 + 1) * (CS + gap) + 8), height: px((y1 - y0 + 1) * (CS + gap) + 8), opacity: 1 });
     const paintRow = (y, final) => { for (let x = 0; x < GW; x++) { const c = cellOf(x, y), e = cells[y * GW + x]; e.style.background = c && c[3] > 32 ? `rgb(${c[0]},${c[1]},${c[2]})` : (final ? 'rgb(128,128,128)' : '#E6E1D5'); } };
     const reset = () => { cells.forEach(c => (c.style.background = '#E6E1D5')); [scan, bb, sq].forEach(n => (n.style.opacity = 0)); };
-    const x0 = OX, x1 = OX + 31, y0 = OY, y1 = OY + 23;
     const squareBox = () => { const side = Math.ceil(Math.max(x1 - x0 + 1, y1 - y0 + 1) / 0.85), a = Math.round((x0 + x1) / 2 - side / 2 + .5), b = Math.round((y0 + y1) / 2 - side / 2 + .5); setBox(sq, a, b, a + side - 1, b + side - 1); };
     s.onPlay(async () => {
       await ready; reset();
@@ -173,3 +180,6 @@ export const SCENES = {
   ...REAL_SCENES, ...PROCESS_SCENES, ...DESIGN_SCENES,
   ...DEV_SCENES,   // 7차: 실제 개발 자료로 다시 만든 장(같은 id면 이쪽이 쓰인다)
 };
+
+// 39장 이후 코드 장: 맨 앞에 「그림 먼저」 단계를 붙인다(cover.js)
+for (const [id, cfg] of Object.entries(COVERS)) { const f = SCENES[id]; if (f) SCENES[id] = (root, it) => addCover(f(root, it), cfg); }
