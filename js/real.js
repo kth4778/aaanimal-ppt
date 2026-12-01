@@ -1,6 +1,7 @@
 // 「백문이불여일견」 장면 8개: 이 Mac에서 실제로 돌린 결과(data/real2.json · media/models/run-*.glb)와
 // 실제 코드의 작동 원리(QEM 모서리 접기 · 6방향 그림자 비교)를 움직이는 그림으로 보여 준다.
 import { h, img, px, scene, title, print, art, wire, num, say, code, fox3d, spotlight } from './kit.js';
+import { stepper } from './process.js';
 
 const R = await fetch('data/real2.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 const fmt = v => Math.round(v).toLocaleString('ko-KR');
@@ -36,11 +37,9 @@ export const REAL_SCENES = {
       s.rise(r, 500 + i * 400);
       return r;
     });
-    let k = 0, timer = null;
-    const pick = i => { k = i; v.setModel(`media/models/${L[i][0]}.glb`); v.viewer()?.setSpin(.3); cap.innerHTML = `${L[i][2]} · ${fmt(L[i][1])}개`; rows.forEach((r, j) => { r.style.background = j === i ? '#fff' : 'transparent'; r.style.boxShadow = j === i ? '0 12px 28px rgba(40,35,25,.12)' : 'none'; }); };
-    s.onPlay(() => { pick(0); clearInterval(timer); timer = setInterval(() => pick((k + 1) % 3), 2600); });
-    s.onStill(() => pick(0)); s.onLeave(() => clearInterval(timer));
-    rows.forEach((r, i) => { r.style.cursor = 'pointer'; r.addEventListener('click', e => { e.stopPropagation(); clearInterval(timer); pick(i); }); });
+    const pick = i => { v.setModel(`media/models/${L[i][0]}.glb`); v.viewer()?.setSpin(.3); cap.innerHTML = `${L[i][2]} · ${fmt(L[i][1])}개`; rows.forEach((r, j) => { r.style.background = j === i ? '#fff' : 'transparent'; r.style.boxShadow = j === i ? '0 12px 28px rgba(40,35,25,.12)' : 'none'; }); };
+    stepper(s, i => pick(i + 1), [2600, 2600], { still: -1 });   // 처음 = 원본, 다음마다 보완 → 900개
+    rows.forEach((r, i) => { r.style.cursor = 'pointer'; r.addEventListener('click', e => { e.stopPropagation(); pick(i); }); });
     return s;
   },
 
@@ -212,15 +211,22 @@ export const REAL_SCENES = {
     const reset = () => { V = P.map(p => [...p]); alive = T.map(() => true); hot = null; step.textContent = ''; draw(); };
     // 접을 모서리(b를 a로): 가운데 근처의 짧은 모서리부터
     const plan = [[1, 2], [4, 5], [0, 3]];
+    let tok = 0;
     const collapse = (a, b, t0) => {
-      s.after(t0, () => { hot = [a, b]; step.textContent = '① 제일 싼 모서리 고르기'; draw(); });
+      const my = tok;
+      s.after(t0, () => { if (my !== tok) return; hot = [a, b]; step.textContent = '① 제일 싼 모서리 고르기'; draw(); });
       const from = [...P[b]];
-      for (let f = 1; f <= 20; f++) s.after(t0 + 900 + f * 35, () => { const k = f / 20; V[b] = [from[0] + (V[a][0] - from[0]) * k, from[1] + (V[a][1] - from[1]) * k]; if (f === 1) step.textContent = '② 점 b를 점 a로 합치기'; draw(); });
-      s.after(t0 + 1800, () => { T = T.map(t => t.map(k => (k === b ? a : k))); alive = alive.map((al, i) => al && new Set(T[i]).size === 3); hot = null; step.textContent = '③ 납작해진 삼각형 지우기'; draw(); });
+      for (let f = 1; f <= 20; f++) s.after(t0 + 900 + f * 35, () => { if (my !== tok) return; const k = f / 20; V[b] = [from[0] + (V[a][0] - from[0]) * k, from[1] + (V[a][1] - from[1]) * k]; if (f === 1) step.textContent = '② 점 b를 점 a로 합치기'; draw(); });
+      s.after(t0 + 1800, () => { if (my !== tok) return; T = T.map(t => t.map(k => (k === b ? a : k))); alive = alive.map((al, i) => al && new Set(T[i]).size === 3); hot = null; step.textContent = '③ 납작해진 삼각형 지우기'; draw(); });
     };
     const T0 = T.map(t => [...t]);
-    s.onPlay(() => { T = T0.map(t => [...t]); reset(); plan.forEach(([a, b], i) => collapse(a, b, 900 + i * 2600)); });
-    s.onStill(() => { T = T0.map(t => [...t]); reset(); });
+    const snap = (a, b) => { V[b] = [...V[a]]; T = T.map(t => t.map(k => (k === b ? a : k))); alive = alive.map((al, i) => al && new Set(T[i]).size === 3); };
+    stepper(s, (i, anim) => {
+      tok++; T = T0.map(t => [...t]); reset();
+      for (let j = 0; j < i; j++) snap(...plan[j]);
+      if (i >= 0 && anim) collapse(...plan[i], 0); else if (i >= 0) { snap(...plan[i]); step.textContent = '③ 납작해진 삼각형 지우기'; }
+      draw();
+    }, [2600, 2600, 2600], { still: -1 });
     code(s, 1080, 800, 760, { file: 'native/simplify.c  80 · 129 (줄바꿈만 정리)', size: 18, nums: false, lines: ['qsort(edges,count,sizeof(*edges),by_cost);', 'if(t->v[0]==t->v[1]||t->v[1]==t->v[2]||t->v[2]==t->v[0])', '    {dead[ti]=1;removed++;}'], hl: [0, 1], at: 1200 });
     return s;
   },
@@ -245,7 +251,7 @@ export const REAL_SCENES = {
     });
     const res = h(el, 'big', { left: '860px', top: '950px', fontSize: '40px' }, ''); s.fade(res, 1600);
     const L = [['fox_s1200', '1,200면', .959012], ['fox_s300', '300면', .867196]];
-    let k = 0, timer = null, ctx = null;
+    let ctx = null;
     const run = async i => {
       const THREE = await import('three'), { GLTFLoader } = await import('../vendor/three/jsm/loaders/GLTFLoader.js');
       if (!ctx) {
@@ -282,9 +288,8 @@ export const REAL_SCENES = {
       });
       res.innerHTML = `원본 3,000면 vs <span class="tf">${L[i][1]}</span> · 가장 낮은 값 <span style="color:${minIoU >= .94 ? 'var(--c)' : 'var(--warn)'}">${minIoU.toFixed(3)}</span> <span class="tm" style="font-size:24px">(C 프로그램: ${L[i][2].toFixed(3)})</span>`;
     };
-    s.onPlay(() => { k = 0; run(0); clearInterval(timer); timer = setInterval(() => { k = (k + 1) % 2; run(k); }, 2800); });
-    s.onStill(() => run(0));
-    s.onLeave(() => { clearInterval(timer); if (ctx) { ctx.ren.dispose(); ctx.ren.forceContextLoss?.(); ctx = null; } });
+    stepper(s, i => run(i + 1), [2800], { still: -1 });   // 처음 = 1,200면, 다음 = 300면
+    s.onLeave(() => { if (ctx) { ctx.ren.dispose(); ctx.ren.forceContextLoss?.(); ctx = null; } });
     return s;
   },
 };

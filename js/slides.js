@@ -4,7 +4,7 @@
 import { h, px, scene, title, print, note, arrow, art, win, box, tag, wire, num, fox3d, APP } from './kit.js';
 import { CODE_SCENES } from './code.js';
 import { REAL_SCENES } from './real.js';
-import { PROCESS_SCENES } from './process.js';
+import { PROCESS_SCENES, stepper } from './process.js';
 import { DEV_SCENES } from './dev.js';
 import { DESIGN_SCENES } from './design.js';
 
@@ -139,12 +139,9 @@ export const SCENES = {
         `<span style="width:170px;font-weight:900">${fmt(n)}</span><span style="width:330px;display:flex;align-items:center;gap:12px"><i style="display:block;height:18px;width:${Math.round((iou - .8) / .2 * 200)}px;background:${pass ? 'var(--c)' : 'var(--fox)'};border-radius:9px"></i><span style="font-size:24px">${iou === 1 ? '원본' : Math.round(iou * 100) + '%'}</span></span><span style="color:${pass ? 'var(--c)' : 'var(--warn)'}">${iou === 1 ? '' : pass ? '통과' : '다시'}</span>`);
     });
     chip(s, '닮은 정도 <b>94%</b> 아래면 면을 늘려 다시', '', 1100, 820, 1300);
-    let k = 0, timer = null;
-    const pick = i => { k = i; v.setModel(MODEL(L[i][0])); capN.textContent = `삼각형 ${fmt(L[i][1])}개`; rows.forEach((r, j) => (r.style.background = j === i ? 'rgba(224,116,44,.16)' : 'transparent')); };
-    rows.forEach((r, i) => { r.style.cursor = 'pointer'; r.addEventListener('click', e => { e.stopPropagation(); clearInterval(timer); pick(i); }); });
-    s.onPlay(() => { pick(0); clearInterval(timer); timer = setInterval(() => pick((k + 1) % L.length), 1700); });
-    s.onStill(() => pick(0));
-    s.onLeave(() => clearInterval(timer));
+    const pick = i => { v.setModel(MODEL(L[i][0])); capN.textContent = `삼각형 ${fmt(L[i][1])}개`; rows.forEach((r, j) => (r.style.background = j === i ? 'rgba(224,116,44,.16)' : 'transparent')); };
+    rows.forEach((r, i) => { r.style.cursor = 'pointer'; r.addEventListener('click', e => { e.stopPropagation(); pick(i); }); });
+    stepper(s, i => pick(i + 1), L.slice(1).map(() => 1700), { still: -1 });   // 처음 = 3,000면, 다음마다 더 줄인 결과
     return s;
   },
 

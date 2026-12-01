@@ -62,6 +62,65 @@ const prt = (s, x, y, w, hh, src, capTxt, at, o = {}) => {
   return c;
 };
 
+// ---------- 9차: 아이콘 노드 + 화살표를 따라 움직이는 데이터 조각 ----------
+// 등장은 바깥 상자, 강조(on · dim)는 안쪽 — 같은 요소면 WAAPI fill 때문에 transform이 안 먹는다
+const node9 = (s, x, y, html, at, cls = '') => { const o = h(s.el, '', { position: 'absolute', left: px(x), top: px(y) }); s.rise(o, at, { dy: 30 }); return h(o, 'q9-node ' + cls, {}, html); };
+const ico9 = (n, w) => `<img class="q9-ico" src="${ART('v9-' + n)}" style="width:${w}px">`;
+const cap9 = (s, y = 935) => { const c = h(s.el, 'q9-cap', { top: px(y) }, ''); s.rise(c, 500); return c; };
+const txt9 = (name, tag, c = '') => `<div class="q9-txt"><div class="q9-name ${c}">${name}</div><div class="q9-tag">${tag}</div></div>`;
+// 데이터 조각: left 0 · top 0에 두고 offset-path로 화살표와 같은 경로(무대 좌표)를 따라 움직인다.
+// show(목록, anim): anim이면 경로를 반복해서 지나가고, 아니면(끝 상태) 경로 위 pos 자리에 멈춰 있다.
+function flow9(s) {
+  const all = [];
+  const stopAll = () => all.forEach(t => { t.getAnimations().forEach(a => a.cancel()); t.style.opacity = 0; });
+  s.onLeave(stopAll);
+  return {
+    tok(cls, html, d, o = {}) { const t = h(s.el, 'q9-tok ' + cls, { offsetPath: `path('${d}')` }, html); t._o = o; all.push(t); return t; },
+    show(list, anim) {
+      stopAll();
+      list.forEach(t => {
+        const { pos = .5, dir = 1, delay = 0, period = 2400, travel = 1200 } = t._o;
+        if (!anim) { t.style.offsetDistance = pos * 100 + '%'; t.style.opacity = 1; return; }
+        const [a, b] = dir > 0 ? ['0%', '100%'] : ['100%', '0%'], f = travel / period;
+        t.animate([{ offsetDistance: a, opacity: 0 }, { opacity: 1, offset: f * .12 }, { opacity: 1, offset: f * .85 }, { offsetDistance: b, opacity: 0, offset: f }, { offsetDistance: b, opacity: 0 }],
+          { duration: period, delay, iterations: Infinity, easing: 'linear' });
+      });
+    },
+  };
+}
+
+// 아이콘 줄 + 큰 무대: 단계마다 아이콘 하나가 켜지고, 아래 무대에 그 항목 하나만 크게 보인다
+// items: [{ icon, name, pane }] · pane = pane9에 넘길 내용({ vis, head, … })
+function rail9(s, items, o = {}) {
+  const el = s.el, n = items.length, y = o.y ?? 280, w = 1640 / n, iw = o.iw ?? 128;
+  const tabs = items.map((it, i) => {
+    const box = h(el, '', { position: 'absolute', left: px(140 + i * w), top: px(y), width: px(w) });
+    s.rise(box, 200 + i * 80, { dy: 24 });
+    return h(box, 'q9-node q9-tab', {}, `<img class="q9-ico" src="${it.icon}" style="width:${iw}px"><div class="q9-rl"><span class="no">${i + 1}</span>${it.name}</div>`);
+  });
+  const top = y + iw + 62;
+  const stage = h(el, 'q9-stage', { top: px(top), height: px(1000 - top) });
+  s.fade(stage, 500, 400);
+  const panes = items.map(it => h(stage, 'q9-pane', {}, pane9(it.pane)));
+  // 처음(단계 전): 결론 한 줄씩 모아 보기
+  const intro = h(stage, 'q9-pane q9-intro', { gridTemplateColumns: `repeat(${n === 4 ? 2 : 3}, 1fr)` }, items.map((it, i) => `<div><span class="no">${i + 1}</span><span>${it.pane.head}</span></div>`).join(''));
+  const show = (i, anim) => {
+    const apply = () => {
+      tabs.forEach((t, k) => { t.classList.toggle('on', k === i); t.classList.toggle('dim', i >= 0 && k !== i); });
+      panes.forEach((p, k) => p.classList.toggle('on', k === i));
+      intro.classList.toggle('on', i < 0);
+    };
+    anim ? apply() : instant(el, apply);
+  };
+  return { tabs, panes, show };
+}
+// 무대 한 칸: 왼쪽 큰 그림(vis) · 오른쪽 결론 한 줄(head) + 짧은 설명(sub) + 그림 조각(x) + 실제 코드(code) + 파일 : 줄(file)
+const pane9 = ({ vis, head, sub, x, code, file }) => `<div class="q9-pv">${vis}</div><div class="q9-pt"><div class="q9-ph">${head}</div>${sub ? `<div class="q9-ps">${sub}</div>` : ''}${x || ''}${code ? `<div class="q9-pc">${[].concat(code).map(hlC).join('<br>')}</div>` : ''}${file ? `<div class="q9-pf">${file}</div>` : ''}</div>`;
+const io9 = (a, b, mid = '→') => `<div class="q9-io">${a}<b class="q9-arr">${mid}</b>${b}</div>`;
+const im9 = (src, cls = '') => `<img class="q9-zoom ${cls}" src="${src}">`;
+const big9 = (v, l, cls = '') => `<div class="q9-big ${cls}"><b>${v}</b><span>${l}</span></div>`;
+const stag9 = (list, gap = 110) => list.map((t, i) => t.replace(/^<(\w+)/, `<$1 style="animation-delay:${i * gap}ms"`)).join('');
+
 export const DEV_SCENES = {
   // ---------- 결론부터: 세 줄(실제 사진 · 실제 줄 수 · 실제 호출 순서) ----------
   summary(root) {
@@ -103,9 +162,7 @@ export const DEV_SCENES = {
       `<div class="tmini code">${hlC('if(!photo_prepare(&cutout,')}<br>${hlC('    &normalized,job->error))')}<br>${hlC('  goto done;')}</div>`,
       `<img src="${DEV('r-original-back')}" class="fit">`,
     ];
-    const th = T.map((html, i) => s.pop(h(el, 'tthumb', { left: px(1180 + (i % 2) * 310), top: px(250 + Math.floor(i / 2) * 248) }, `${html}<span class="no">${i + 1}</span>`), 300 + i * 130, { s: .85 }));
-    const TC = ['01 기획 — 실제 앱 화면', '02 구조 — C ↔ Python 파일의 이름표', '03 C 핵심 — C가 정리한 실제 사진 파일', '04 결과 — 삼각형 900개 3D', '05 코드 — 실패하면 goto done', '06 마무리 — 뒷면은 추측'];
-    stepper(s, (i, anim) => { if (anim && i >= 0) spotlight(s, th[i], { hold: 1500, cap: TC[i] }); }, th.map(() => 2900), { start: 2600, still: -1 });
+    T.forEach((html, i) => s.pop(h(el, 'tthumb', { left: px(1180 + (i % 2) * 310), top: px(250 + Math.floor(i / 2) * 248) }, `${html}<span class="no">${i + 1}</span>`), 300 + i * 130, { s: .85 }));
     return s;
   },
 
@@ -133,52 +190,52 @@ export const DEV_SCENES = {
     codeN(s, 1000, 190, 800, [[25, 'if(… !photo_load(job->input,&photo,job->error) …)goto done;'], [28, 'if(!fs_python(job,L"segment",input,mask,log) …)goto done;'], [31, 'if(!references_collect(job,directory,input))goto done;'], [33, 'if(… !photo_prepare(&cutout,&normalized,job->error) …)goto done;'], [34, 'if(!fs_python(job,L"infer",prepared,raw,log) …)goto done;']], { file: 'native/pipeline.c · fs_generate (일부)', size: 18, at: 300, hl: [3] });
   }),
 
-  // ---------- 기획: 정한 6가지 → 코드에 남은 실제 흔적 ----------
+  // ---------- 기획: 정한 6가지 — 단계마다 하나만 크게(그림 + 실제 코드 한 줄) ----------
   plan(root) {
     const s = scene(root);
     title(s, '01 · 기획', '만들기 전에 정한 <em>6가지</em>', null, { size: 76 });
-    const P = [
-      ['입력과 출력', '사진 1장을 받아 → 결과 폴더에 3D 파일', 'wchar_t root[FS_PATH], input[FS_PATH], output[FS_PATH], result[FS_PATH];', 'native/fauna.h : 40'],
-      ['역할 나누기', 'C = native/ 20개 파일 · AI = Python 프로그램 1개(모드 7가지)', 'choices=["segment", "infer", "infer-batch", "classify", "analyse", "context", "depth"]', 'ai/triposr_bridge.py : 238'],
-      ['주고받을 약속', '파일 맨 앞 12바이트 = 이름표 4글자 + 너비 + 높이', 'FRG1: <4sII followed by width*height*4 RGBA bytes.', 'ai/triposr_bridge.py : 3'],
-      ['처리 순서', '함수 하나가 차례로 부르고, 실패하면 바로 정리', 'if(!fs_python(job,L"infer",prepared,raw,log)||…)goto done;', 'native/pipeline.c : 34'],
-      ['품질 검사', '그림자 겹침 0.94 이상 · 깊이 차이 0.05 이하면 통과', 'if(j->quality.silhouette_iou>=.94&&j->quality.depth_rmse<=.05)break;', 'native/style.c : 392'],
-      ['보여 주고 저장', '저장 형식 4가지를 1 · 2 · 4 · 8 비트로 골라 저장', 'enum { EXPORT_GLB=1, EXPORT_STL=2, EXPORT_STEP=4, EXPORT_3MF=8, EXPORT_ALL=15 };', 'native/fauna.h : 37'],
+    const I = [
+      ['io', '입력 · 출력', { vis: io9(im9('media/real/red-fox.jpg'), im9(DEV('r-model'), 'fit')), head: '사진 1장 → <b>3D 파일</b>', sub: '결과 폴더에 저장', code: 'wchar_t root[FS_PATH], input[FS_PATH], output[FS_PATH], result[FS_PATH];', file: 'native/fauna.h : 40' }],
+      ['roles', '역할 나누기', { vis: '<div class="q9-two"><div class="c"><b>C</b><span>순서 · 정리 · 저장</span><small>파일 20개</small></div><div class="ai"><b>AI</b><span>3D 모양 추측</span><small>Python 1개</small></div></div>', head: 'C는 <b>지휘</b>, AI는 <b>계산</b>', sub: 'Python은 모드 7가지만 할 줄 안다', code: 'choices=["segment", "infer", "infer-batch", "classify", "analyse", "context", "depth"]', file: 'ai/triposr_bridge.py : 238' }],
+      ['contract', '주고받을 약속', { vis: `<div class="q9-hg"><div>${hex('46 52 47 31', ['m'])}<b class="m">이름표 FRG1</b></div><div>${hex('e7 03 00 00', ['h'])}<b>너비 999</b></div><div>${hex('e7 03 00 00', ['h'])}<b>높이 999</b></div></div>`, head: '파일 맨 앞 <b>12바이트</b>가 약속', sub: '이름표 4 + 너비 4 + 높이 4', code: 'FRG1: <4sII followed by width*height*4 RGBA bytes.', file: 'ai/triposr_bridge.py : 3' }],
+      ['order', '처리 순서', { vis: `<div class="q9-chain">${stag9(['photo_load()', 'fs_python("segment")', 'references_collect()', 'photo_prepare()', 'fs_python("infer")', '… → mesh_export()'].map((t, i) => `<span><i>${i + 1}</i>${t}</span>`))}</div>`, head: '함수 하나가 <b>차례로</b> 부른다', sub: '하나라도 실패하면 바로 정리로', code: 'if(!fs_python(job,L"infer",prepared,raw,log)||…)goto done;', file: 'native/pipeline.c : 34' }],
+      ['quality', '품질 검사', { vis: `<div class="q9-meters">${big9((RUN?.iou ?? .953).toFixed(3), '겹침 IoU', 'ok')}${big9((RUN?.rmse ?? .03).toFixed(3), '깊이 차이 RMSE', 'ok')}</div>`, head: '<b>숫자</b>로 통과를 정한다', sub: '겹침 0.94 이상 · 깊이 차이 0.05 이하', code: 'if(j->quality.silhouette_iou>=.94&&j->quality.depth_rmse<=.05)break;', file: 'native/style.c : 392' }],
+      ['folder', '보여 주고 저장', { vis: `<div class="q9-bits"><span></span>${[8, 4, 2, 1].map(v => `<span class="hd">${v}</span>`).join('')}<span></span>${[['GLB', 1], ['STL', 2], ['STEP', 4], ['3MF', 8]].map(([k, v]) => `<b>${k}</b>${[8, 4, 2, 1].map(b => `<i class="${b === v ? 'on' : ''}">${b === v ? 1 : 0}</i>`).join('')}<span class="q9-eq">= ${v}</span>`).join('')}</div>`, head: '저장 형식 = <b>비트 하나씩</b>', sub: '골라서 더하면 된다 · 전부 = 15', code: 'enum { EXPORT_GLB=1, EXPORT_STL=2, EXPORT_STEP=4, EXPORT_3MF=8, EXPORT_ALL=15 };', file: 'native/fauna.h : 37' }],
     ];
-    const cards = P.map(([a, b, c, f], i) => wcard(s, 140 + (i % 2) * 840, 285 + Math.floor(i / 2) * 230, 800, 206,
-      `<div class="pt"><span class="no">${i + 1}</span>${a}<small>${f}</small></div><div class="ps">${b}</div><div class="pcode">${hlC(c)}</div>`, 250 + i * 110));
-    stepper(s, i => hl(cards, i), [2600, 2600, 2600, 2600, 2600, 3000], { start: 1600, still: -1 });
+    const r = rail9(s, I.map(([ic, name, p]) => ({ icon: ART('v9-' + ic), name, pane: p })));
+    stepper(s, r.show, I.map(() => 2800), { start: 1600, still: -1 });
     return s;
   },
 
-  // ---------- 구조: 실제 구성도(화면 · C 코어 · Python · 인터넷 · 결과 폴더) ----------
+  // ---------- 구조: 아이콘 5개 · 단계마다 실제 데이터(호출 · 사진 · 3D · 참고 사진 · 파일)가 화살표를 따라 움직인다 ----------
   arch(root) {
     const s = scene(root), el = s.el;
     title(s, '02 · 구조', 'C가 <em>지휘</em>하고, AI는 <em>계산만</em> 한다', null, { size: 76 });
-    const box = (x, y, w, hh, cls, head, body, at) => { const o = h(el, '', { position: 'absolute', left: px(x), top: px(y), width: px(w) }); s.rise(o, at, { dy: 30 }); return h(o, 'abox ' + cls, { height: px(hh) }, `<div class="ah">${head}</div>${body}`); };
-    const A = box(140, 330, 330, 440, 'gr', '화면 <small>Objective-C</small>', `<p class="af">macos/App.m</p><p>171줄 · 창 · 버튼 · SceneKit 3D 보기</p><img src="${APP('app_done')}">`, 250);
-    const files = ['pipeline.c', 'image.c', 'platform.c', 'references.c', 'mesh.c', 'shape.c', 'observed.c', 'volume.c', 'form.c', 'style.c', 'simplify.c', 'export.c'];
-    const B = box(620, 290, 580, 560, 'c', 'C 코어 <small>native/</small>', `<p class="af">C 파일 20개 · 3,671줄 → libaaanimal_core.a</p><div class="afiles">${files.map((f, i) => `<span class="${i ? '' : 'lf'}">${f}${i ? '' : ' · 지휘'}</span>`).join('')}<span class="more">외 8개</span></div>`, 400);
-    const P = box(1370, 280, 410, 250, 'ai', 'Python <small>ai/triposr_bridge.py</small>', '<p>모드 7가지: segment · infer · infer-batch · classify · analyse · context · depth</p><p class="am">TripoSR · U²-Net · BioCLIP · CLIP · BLIP · Depth Anything V2 · RTMPose</p>', 550);
-    const N = box(1370, 555, 410, 160, 'gr', '인터넷 <small>HTTPS · libcurl</small>', '<p class="am">Wikidata · Wikimedia Commons · GBIF · iNaturalist</p>', 650);
-    const F = box(1370, 740, 410, 150, 'gr', '결과 폴더 <small>fwrite</small>', '<p class="af">model.glb · .stl · .step · .3mf</p>', 750);
+    const A = node9(s, 150, 420, `<img class="q9-app" src="${APP('app_done')}">${txt9('Mac 앱', 'App.m')}`, 250);
+    const C = node9(s, 630, 300, `${ico9('core', 430)}${txt9('C 코어 <span class="q9-badge">지휘</span>', 'native/ · C 파일 20개', 'tc')}`, 400);
+    const P = node9(s, 1390, 290, `${ico9('ai', 200)}${txt9('AI 계산', 'Python 프로그램', 'ta')}`, 600, 'row');
+    const N = node9(s, 1390, 535, `${ico9('net', 200)}${txt9('인터넷', '참고 사진 4곳')}`, 700, 'row');
+    const F = node9(s, 1390, 780, `${ico9('folder', 200)}${txt9('결과 폴더', '3D 파일 4개')}`, 800, 'row');
     const ar = arrows(s);
-    const pA = ar('M475,560 L612,560'), pP = ar('M1205,405 L1362,405', true), pN = ar('M1205,635 L1362,635'), pF = ar('M1205,815 L1362,815');
-    const lab = (t, x, y, at) => s.rise(h(el, 'alab', { left: px(x), top: px(y) }, t), at);
-    lab('fs_generate(j)<br>App.m:117', 478, 488, 900); lab('파일 FRG1 →<br>← FMS1', 1212, 336, 950); lab('사진 · 이름', 1212, 590, 1000); lab('저장', 1212, 770, 1050);
-    const cap = capLine(s, 925);
+    const dA = 'M495,530 L705,530', dP = 'M1010,470 C1180,470 1240,390 1415,390', dN = 'M1415,635 C1240,635 1180,570 1015,570', dF = 'M1010,660 C1180,660 1240,880 1415,880';
+    const pA = ar(dA), pP = ar(dP, true), pN = ar(dN), pF = ar(dF);
+    const fl = flow9(s);
+    const refs = (RUN?.refs || []).slice(0, 3);
     const steps = [
-      [[A, B], [pA], '① 버튼을 누르면 화면 코드(App.m)가 C 함수 <b>fs_generate</b> 하나를 부른다'],
-      [[B, P], [pP], '② AI 계산이 필요하면 C가 Python 프로그램을 따로 실행하고, 사진 · 3D를 <b>파일</b>로 주고받는다'],
-      [[B, N], [pN], '③ 같은 종의 참고 사진과 이름은 C가 직접 인터넷에서 받아 온다'],
-      [[B, F], [pF], '④ 마지막에 C가 결과를 4가지 파일로 저장한다'],
+      [[A, C], [pA], [fl.tok('q9-pill', 'fs_generate(j)', dA, { pos: .5, period: 2000, travel: 1500 })], '① 버튼 클릭 → C 함수 <b>fs_generate()</b> 하나 호출'],
+      [[C, P], [pP], [fl.tok('q9-pic', `<img src="${DEV('prep-ref')}"><b>FRG1 사진</b>`, dP, { pos: .3 }), fl.tok('q9-pic', `<img src="${DEV('r-original')}" class="fit"><b>FMS1 3D</b>`, dP, { pos: .72, dir: -1, delay: 1200 })], '② C가 사진을 <b>파일</b>로 건네면 → AI가 3D를 <b>파일</b>로 돌려준다'],
+      [[C, N], [pN], refs.map((r, k) => fl.tok('q9-pic sm', `<img src="${r.src}">`, dN, { pos: .2 + k * .3, delay: k * 450, travel: 1400 })), '③ 같은 종의 참고 사진은 C가 <b>직접</b> 받아 온다'],
+      [[C, F], [pF], ['GLB', 'STL', 'STEP', '3MF'].map((x, k) => fl.tok('q9-chip', x, dF, { pos: .15 + k * .22, delay: k * 300 })), '④ 다 만든 3D를 C가 <b>파일 4개</b>로 저장한다'],
     ];
-    const all = [A, B, P, N, F], paths = [pA, pP, pN, pF];
+    const cap = cap9(s);
+    const all = [A, C, P, N, F], paths = [pA, pP, pN, pF];
     stepper(s, (i, anim) => {
-      all.forEach(b => b.classList.toggle('on', i >= 0 && steps[i][0].includes(b)));
-      paths.forEach(p => lit(p, i >= 0 && steps[i][1].includes(p)));
-      setCap(cap, i >= 0 ? steps[i][2] : '', anim && i >= 0);
-    }, [3000, 3200, 2800, 2800], { start: 1600, still: 1 });
+      const st = steps[i];
+      all.forEach(b => { b.classList.toggle('on', !!st && st[0].includes(b)); b.classList.toggle('dim', !!st && !st[0].includes(b)); });
+      paths.forEach(p => lit(p, !!st && st[1].includes(p)));
+      fl.show(st ? st[2] : [], anim);
+      setCap(cap, st ? st[3] : '', anim && !!st);
+    }, [3000, 3200, 2800, 2800], { start: 1600, still: -1 });
     return s;
   },
 
@@ -222,19 +279,19 @@ export const DEV_SCENES = {
     return s;
   },
 
-  // ---------- 참고 사진: C가 보내는 실제 요청 ----------
+  // ---------- 참고 사진: C가 인터넷에 묻고 받는 4단계 ----------
   refs(root) {
     const s = scene(root);
     title(s, '03 · 인터넷 검색', '참고 사진도 <em>C가 직접</em> 찾아온다', null, { size: 72 });
-    const S = [
-      ['이름 확인', 'Wikidata', 'action=wbsearchentities&search=Vulpes vulpes', 'Q8332 · 붉은여우 · references.c:42'],
-      ['사진 검색', 'Wikimedia Commons · GBIF · iNaturalist', 'generator=search&gsrnamespace=6&gsrsearch=…', 'references.c:71 · 104 · 121'],
-      ['받고 기록', '12장 다운로드', '저자 · 라이선스 · 원본 주소를 함께 저장', 'references.json'],
-      ['골라 쓰기', '4장만 사용', '자세 · 방향이 맞는 사진 → 뒷면 색 참고', `다음 장(${pageOf('refpick') || ''}장)`],
+    const refs = RUN?.refs || [];
+    const I = [
+      ['v9-net', '이름 확인', { vis: io9('<div class="q9-qbox"><small>search=</small><b>Vulpes vulpes</b></div>', big9('Q8332', '붉은여우')), head: 'Wikidata에 <b>학명</b>으로 묻는다', code: 'action=wbsearchentities&search=Vulpes vulpes', file: 'native/references.c : 42' }],
+      ['i9-files-5', '사진 검색', { vis: `<div class="q9-sites">${stag9(['Wikimedia Commons', 'GBIF', 'iNaturalist'].map(t => `<span>${t}</span>`), 160)}</div>`, head: '사진은 <b>3곳</b>에서 찾는다', code: 'generator=search&gsrnamespace=6&gsrsearch=…', file: 'native/references.c : 71 · 104 · 121' }],
+      ['v9-folder', '받고 기록', { vis: `<div class="q9-grid12">${stag9(Array.from({ length: 12 }, (_, k) => `<img src="media/run/t-reference-${k}.jpg">`), 60)}</div>`, head: '<b>12장</b> 받고 출처도 적는다', sub: '저자 · 라이선스 · 원본 주소', file: 'references.json' }],
+      ['v9-compare', '골라 쓰기', { vis: `<div class="q9-pick">${refs.slice(0, 4).map(p => `<figure><img class="q9-zoom" src="${p.src}"><figcaption>${p.cap}</figcaption></figure>`).join('')}</div>`, head: '자세가 맞는 <b>4장</b>만 쓴다', sub: '뒷면 색을 칠할 때 참고', file: `→ 다음 장(${pageOf('refpick') || ''}장)에서 고르는 과정` }],
     ];
-    const cards = S.map(([t, w, q, f], i) => wcard(s, 140, 285 + i * 168, 860, 150, `<div class="rt"><span class="no">${i + 1}</span>${t}<em>${w}</em></div><code>${q}</code><small>${f}</small>`, 250 + i * 140, 'rq'));
-    (RUN?.refs || []).slice(0, 4).forEach((p, i) => prt(s, 1060 + (i % 2) * 370, 285 + Math.floor(i / 2) * 330, 340, 210, p.src, p.cap.split(' · ').join('<br><span class="tm" style="font-size:17px">') + '</span>', 900 + i * 140, { rot: [-2, 1.5, -1, 2][i] }));
-    stepper(s, i => hl(cards, i), [2400, 2400, 2400, 2800], { start: 1600, still: -1 });
+    const r = rail9(s, I.map(([ic, name, p]) => ({ icon: ART(ic), name, pane: p })));
+    stepper(s, r.show, [2600, 2600, 2800, 3000], { start: 1600, still: -1 });
     return s;
   },
 
@@ -253,49 +310,60 @@ export const DEV_SCENES = {
     return s;
   },
 
-  // ---------- 저장: 실제 파일 4개의 크기와 첫 바이트 ----------
+  // ---------- 저장: 실제 파일 4개 — 단계마다 하나씩(쓰임 · 크기 · 맨 앞 바이트) ----------
   export(root) {
     const s = scene(root);
     title(s, '03 · 저장', '한 모델, <em>4가지 파일</em>', null, { size: 76 });
-    const R = [
-      ['GLB', 'model.glb', '123,240 B', hex('67 6c 54 46 02 00 00 00 68 e1 01 00'), '<b>glTF</b> · 버전 2 · 전체 길이 123,240', '색 있는 3D · 웹 · 뷰어', 'mesh_write_glb · mesh.c:148'],
-      ['STL', 'model.stl', '45,084 B', '<span class="tx">AAAnimal Studio | millimetres | Z up | longest side 100 mm</span>', '머리말 80B + 삼각형 수 4B + <b>900 × 50B</b> = 45,084 ✓', '3D 프린터 · 모양만', 'mesh_write_stl · export.c:35'],
-      ['STEP', 'model.step', '379,736 B', '<span class="tx">ISO-10303-21; HEADER; FILE_DESCRIPTION((\'AAAnimal Studio planar …</span>', '사람이 읽을 수 있는 <b>글자</b> 파일', 'CAD 설계 프로그램', 'mesh_write_step · export.c:62'],
-      ['3MF', 'model.3mf', '180,600 B', hex('50 4b 03 04', ['m']), '<b>PK</b> = zip 압축 · 안에 3D/3dmodel.model', '색 있는 3D 인쇄', 'mesh_write_3mf · export.c:154'],
+    const I = [
+      ['GLB · 화면', { vis: io9(im9(ART('i9-export-1'), 'ico'), im9(DEV('r-model'), 'fit'), ''), head: 'model.glb · <b>123,240 B</b>', sub: '색 있는 3D — 웹 · 뷰어', x: `<div class="q9-hexrow">${hex('67 6c 54 46 02 00 00 00', ['m', 'h'])}<span>glTF · 버전 2</span></div>`, file: 'native/mesh.c : 148 · mesh_write_glb()' }],
+      ['STL · 3D 프린터', { vis: io9(im9(ART('i9-export-2'), 'ico'), im9(DEV('r-model'), 'fit grey'), ''), head: 'model.stl · <b>45,084 B</b>', sub: '색 없이 모양만', x: '<div class="q9-sum">80 + 4 + <b>900</b> × 50 = 45,084 ✓<small>머리말 · 삼각형 수 · 삼각형 900개 × 50바이트</small></div>', file: 'native/export.c : 35 · mesh_write_stl()' }],
+      ['STEP · CAD', { vis: io9(im9(ART('i9-export-3'), 'ico'), '<div class="q9-doc">ISO-10303-21;<br>HEADER;<br>FILE_DESCRIPTION((<br>\'AAAnimal Studio planar …</div>', ''), head: 'model.step · <b>379,736 B</b>', sub: '사람이 읽을 수 있는 글자 파일', file: 'native/export.c : 62 · mesh_write_step()' }],
+      ['3MF · 색 인쇄', { vis: io9(im9(ART('i9-export-4'), 'ico'), im9(DEV('r-model'), 'fit'), ''), head: 'model.3mf · <b>180,600 B</b>', sub: 'zip 압축 — 색 있는 3D 인쇄', x: `<div class="q9-hexrow">${hex('50 4b 03 04', ['m'])}<span>PK = zip</span></div>`, file: 'native/export.c : 154 · mesh_write_3mf()' }],
     ];
-    const rows = R.map(([k, f, b, x, d, u, fn], i) => wcard(s, 140, 280 + i * 172, 1640, 152,
-      `<span class="xk">${k}</span><div class="xf"><code>${f}</code><b>${b}</b></div><div class="xb">${x}<small>${d}</small></div><div class="xu"><b>${u}</b><code>${fn}</code></div>`, 250 + i * 150));
-    stepper(s, i => hl(rows, i), [2400, 2600, 2400, 2600], { start: 1600, still: -1 });
+    const r = rail9(s, I.map(([name, p], i) => ({ icon: ART('i9-export-' + (i + 1)), name, pane: p })));
+    stepper(s, r.show, [2600, 2600, 2600, 2600], { start: 1600, still: -1 });
     return s;
   },
 
-  // ---------- 기계학습 수업: 개념 → 이 프로젝트의 실제 값 ----------
+  // ---------- 기계학습 수업: 배운 5단계 → 이 프로젝트의 실제 값(단계마다 하나씩) ----------
   ml(root) {
     const s = scene(root);
     title(s, '04 · 수업 연결', '기계학습 시간에 배운 <em>그대로</em>', null, { size: 76 });
-    const R = [
-      ['전처리', `<img src="${DEV('prep-ref')}">`, '동물만 잘라 회색 정사각형으로', 'C · image.c:56 photo_prepare'],
-      ['유사도', '<div class="mtile"><b>79.7%</b><span>Vulpes vulpes</span></div>', 'BioCLIP 점수로 종 판별 → 붉은여우', '옛 학명 Canis vulpes 62.6% + 17.0% 합산'],
-      ['사전학습 모델', `<img src="${DEV('r-original')}" class="fit">`, 'TripoSR(stabilityai)를 새로 학습하지 않고 사용', 'Python · ai/triposr_bridge.py'],
-      ['추론', '<div class="mtile dark"><code>infer</code><span>CPU · 해상도 320</span></div>', '처음 보는 사진 → 삼각형 68,844개', '실제 실행 기록 inference.log'],
-      ['평가 지표', `<div class="mtile"><b>${(RUN?.iou ?? .953).toFixed(3)}</b><span>IoU</span></div>`, `6방향 그림자 겹침 IoU · 깊이 RMSE ${(RUN?.rmse ?? .03).toFixed(3)}`, '0.94 이상이어야 통과 · style.c:392'],
+    const I = [
+      ['crop', '전처리', { vis: io9(im9('media/real/red-fox.jpg'), im9(DEV('prep-ref'))), head: '동물만 잘라 <b>정사각형</b>으로', sub: '모델이 먹기 좋은 모양으로 맞춘다', file: 'native/image.c : 56 · photo_prepare()' }],
+      ['compare', '유사도', { vis: io9(im9('media/real/red-fox.jpg'), big9('79.7%', 'Vulpes vulpes')), head: '점수가 가장 높은 이름 = <b>붉은여우</b>', sub: '옛 학명 Canis vulpes 62.6% + 17.0% 합산', file: 'BioCLIP → Wikidata Q8332' }],
+      ['pretrained', '사전학습 모델', { vis: io9(im9(ART('v9-pretrained'), 'ico'), im9(DEV('r-original'), 'fit'), ''), head: '새로 학습하지 않고 <b>빌려 쓴다</b>', sub: 'TripoSR (stabilityai) — 이미 학습된 모델', file: 'ai/triposr_bridge.py' }],
+      ['infer', '추론', { vis: io9(im9('media/real/red-fox.jpg'), im9(DEV('r-original'), 'fit')), head: '처음 보는 사진 → 삼각형 <b>68,844</b>개', sub: 'CPU · 해상도 320', file: 'inference.log (실제 실행 기록)' }],
+      ['quality', '평가 지표', { vis: `<div class="q9-meters">${big9((RUN?.iou ?? .953).toFixed(3), 'IoU (겹침)', 'ok')}${big9((RUN?.rmse ?? .03).toFixed(3), 'RMSE (깊이 차이)', 'ok')}</div>`, head: '6방향 그림자가 <b>얼마나 겹치나</b>', sub: 'IoU 0.94 이상 · RMSE 0.05 이하면 통과', code: 'if(j->quality.silhouette_iou>=.94&&j->quality.depth_rmse<=.05)break;', file: 'native/style.c : 392' }],
     ];
-    const rows = R.map(([a, th, b, c], i) => wcard(s, 140, 280 + i * 136, 1640, 120, `<span class="chip soft">${a}</span><span class="ma">→</span><div class="mth">${th}</div><div class="mb"><b>${b}</b><small>${c}</small></div>`, 250 + i * 130));
-    stepper(s, (i, anim) => { hl(rows, i); if (anim && i >= 0) spotlight(s, rows[i].querySelector('.mth'), { hold: 1300, cap: `${R[i][0]} — ${R[i][2]}` }); }, [3000, 3000, 3000, 3000, 3200], { start: 1600, still: -1 });
+    const r = rail9(s, I.map(([ic, name, p]) => ({ icon: ART('v9-' + ic), name, pane: p })));
+    stepper(s, r.show, [2800, 2800, 2800, 2800, 3000], { start: 1600, still: -1 });
     return s;
   },
 
-  // ---------- 오픈소스: 빌린 것(어디서 부르나) + 직접 만든 C(줄 수) ----------
+  // ---------- 오픈소스: 빌린 부품(블록) ↔ 직접 만든 C(공구) ----------
   oss(root) {
     const s = scene(root), el = s.el;
     title(s, '04 · 오픈소스', '빌린 부품 + <em>직접 만든 C</em>', null, { size: 76 });
-    const B = [['TripoSR', '사진 → 3D', 'triposr_bridge.py infer'], ['U²-Net (rembg)', '배경 지우기', 'triposr_bridge.py segment'], ['BioCLIP', '종 판별', 'classifier.py'], ['CLIP · BLIP', '방향 · 사진 설명', 'photo_context.py · bridge'], ['Depth Anything V2', '깊이', 'triposr_bridge.py depth'], ['RTMPose', '관절 17점', 'ai/animal_pose.py'], ['cJSON', 'JSON 읽기 (C)', 'vendor/'], ['cgltf', 'GLB 읽기 (C)', 'mesh.c'], ['libcurl', '인터넷 요청 (C)', 'http.inc']];
-    s.rise(h(el, 'big', { left: '140px', top: '280px', fontSize: '30px', color: 'var(--ai)' }, '빌린 것 — 하는 일 — 부르는 코드'), 200);
-    B.forEach(([n, d, f], i) => s.custom(h(el, 'orow', { left: '140px', top: px(330 + i * 70) }, `<b>${n}</b><span>${d}</span><code>${f}</code>`), [{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }], 300 + i * 90, 400));
-    s.rise(h(el, 'big', { left: '1180px', top: '280px', fontSize: '30px', color: 'var(--c)' }, '직접 만든 C — 줄 수'), 300);
+    const L = node9(s, 140, 285, `${ico9('blocks', 170)}${txt9('빌린 부품', 'AI 모델 6 · C 라이브러리 3', 'ta')}`, 200, 'row');
+    const R = node9(s, 1000, 285, `${ico9('tools', 170)}${txt9('직접 만든 C', '파일 20개 · 3,671줄', 'tc')}`, 300, 'row');
+    const B = [['TripoSR', '사진 → 3D', 'ai'], ['U²-Net', '배경 지우기', 'ai'], ['BioCLIP', '종 판별', 'ai'], ['CLIP · BLIP', '방향 · 설명', 'ai'], ['Depth Anything', '깊이', 'ai'], ['RTMPose', '관절 17점', 'ai'], ['cJSON', 'JSON 읽기', 'c'], ['cgltf', 'GLB 읽기', 'c'], ['libcurl', '인터넷', 'c']];
+    const chips = B.map(([n, d, k], i) => { const o = h(el, '', { position: 'absolute', left: px(140 + (i % 3) * 262), top: px(500 + Math.floor(i / 3) * 132) }); s.rise(o, 400 + i * 70, { dy: 20 }); return h(o, 'q9-oc ' + k, {}, `<b>${n}</b><span>${d}</span>`); });
     const F = [['style.c', 402], ['tests.c', 378], ['references.c', 364], ['shape.c', 318], ['export.c', 252], ['detail.c', 244], ['volume.c', 241], ['simplify.c', 194], ['mesh.c', 183], ['pipeline.c', 150]];
-    F.forEach(([n, v], i) => { const r = h(el, 'obar', { left: '1180px', top: px(334 + i * 58) }, `<code>${n}</code><u><i style="width:${v / 402 * 100}%"></i></u><b>${v}</b>`); s.custom(r, [{ opacity: 0 }, { opacity: 1 }], 500 + i * 80, 300); s.grow(r.querySelector('i'), 600 + i * 80, 500); });
-    s.rise(h(el, 'lab', { left: '1180px', top: '930px', fontSize: '24px', color: 'var(--ink)' }, '외 10개 파일 · C 전체 <b>20개 · 3,671줄</b>'), 1400);
+    const bars = h(el, 'q9-bars', { left: '1000px', top: '500px' }, F.map(([n, v]) => `<code>${n}</code><u><i style="width:${v / 402 * 100}%"></i></u><b>${v}</b>`).join('') + '<small>외 10개 파일</small>');
+    s.fade(bars, 500, 400);
+    const cap = cap9(s);
+    const C = [[k => k === 'ai', [L], '① AI 모델 <b>6개</b>는 이미 학습된 것을 빌렸다'], [k => k === 'c', [L], '② C에서 쓰는 작은 라이브러리 <b>3개</b>도 빌렸다'], [() => false, [R], '③ 순서 · 사진 정리 · 면 줄이기 · 저장은 <b>C로 직접</b> — 20개 파일']];
+    stepper(s, (i, anim) => {
+      const st = C[i];
+      const apply = () => {
+        chips.forEach((c, k) => { c.classList.toggle('on', !!st && st[0](B[k][2])); c.classList.toggle('dim', !!st && !st[0](B[k][2])); });
+        [L, R].forEach(n => { n.classList.toggle('on', !!st && st[1].includes(n)); n.classList.toggle('dim', !!st && !st[1].includes(n)); });
+        bars.classList.toggle('on', !st || i === 2); bars.classList.toggle('dim', !!st && i !== 2);
+      };
+      anim ? apply() : instant(el, apply);
+      setCap(cap, st ? st[2] : '', anim && !!st);
+    }, [2800, 2800, 3200], { start: 1600, still: -1 });
     return s;
   },
 
@@ -317,15 +385,21 @@ export const DEV_SCENES = {
     return s;
   },
 
-  // ---------- 파일마다 맡은 일: 실제 줄 수 + 대표 함수 ----------
+  // ---------- 파일마다 맡은 일: 아이콘 12개 · 단계마다 같은 일을 하는 파일끼리 ----------
   cmap(root) {
-    const s = scene(root);
+    const s = scene(root), el = s.el;
     title(s, '05 · 설계 ① 파일 나누기', '파일마다 <em>맡은 일</em>이 있다', null, { size: 72 });
-    const T = [['pipeline.c', 150, 'fs_generate()', '전체 순서(지휘)'], ['fauna.h', 128, 'Vertex · Triangle · Mesh', '공통 약속(구조체)'], ['image.c', 77, 'photo_prepare()', '사진 정리'], ['platform.c', 119, 'fs_python()', 'Python 실행 · 취소'],
-      ['references.c', 364, 'references_collect()', '참고 사진 검색'], ['shape.c', 318, 'references_volume()', '머리 · 다리 보완'], ['simplify.c', 194, 'mesh_simplify()', '면 줄이기'], ['style.c', 402, 'mesh_form_surface()', '각진 스타일'],
-      ['mesh.c', 183, 'mesh_read_raw()', '3D 읽기 · GLB 쓰기'], ['export.c', 252, 'mesh_export()', '파일 4가지 저장'], ['tests.c', 378, 'main()', '시험 20개'], ['App.m', 171, 'fs_generate(j) 호출', 'Mac 화면']];
-    T.forEach(([f, n, fn, d], i) => wcard(s, 140 + (i % 4) * 415, 285 + Math.floor(i / 4) * 222, 395, 200,
-      `<div class="mt"><code>${f}</code><small>${n}줄</small></div><div class="md">${d}</div><code class="mf">${fn}</code>`, 250 + i * 70, i === 0 ? 'on' : ''));
+    const T = [['pipeline.c', '전체 순서 · 지휘'], ['fauna.h', '공통 약속'], ['image.c', '사진 정리'], ['platform.c', 'Python 실행'], ['references.c', '참고 사진'], ['shape.c', '머리 · 다리'],
+      ['simplify.c', '면 줄이기'], ['style.c', '각진 스타일'], ['mesh.c', '3D 읽기 · 쓰기'], ['export.c', '파일 4가지 저장'], ['tests.c', '시험 20개'], ['App.m', 'Mac 화면']];
+    const tiles = T.map(([f, d], i) => { const o = h(el, '', { position: 'absolute', left: px(140 + (i % 6) * 276), top: px(285 + Math.floor(i / 6) * 312) }); s.rise(o, 200 + i * 60, { dy: 24 }); return h(o, 'q9-ft', {}, `<img src="${ART('i9-files-' + (i + 1))}"><code>${f}</code><span>${d}</span>`); });
+    const G = [[[0], '① <b>pipeline.c</b> 하나가 전체 순서를 지휘한다'], [[1], '② <b>fauna.h</b> = 모든 파일이 같이 쓰는 구조체 · 함수 약속'], [[2, 3, 4], '③ 바깥과 주고받는 파일 — 사진 · Python · 인터넷'], [[5, 6, 7, 8], '④ 3D 모양을 다듬는 파일 <b>4개</b>'], [[9, 10, 11], '⑤ 저장 · 시험 · Mac 화면']];
+    const cap = cap9(s);
+    stepper(s, (i, anim) => {
+      const g = G[i];
+      const apply = () => tiles.forEach((t, k) => { t.classList.toggle('on', !!g && g[0].includes(k)); t.classList.toggle('dim', !!g && !g[0].includes(k)); });
+      anim ? apply() : instant(el, apply);
+      setCap(cap, g ? g[1] : '', anim && !!g);
+    }, [2600, 2600, 2800, 2800, 2800], { start: 1600, still: -1 });
     return s;
   },
 
@@ -536,17 +610,20 @@ export const DEV_SCENES = {
     return s;
   },
 
-  // ---------- 한계: 앱이 스스로 적어 둔 report.json 문장 + 실제 뒷면 ----------
+  // ---------- 한계: 앱이 스스로 적어 둔 3가지 — 단계마다 하나씩 펼친다 ----------
   limits(root) {
     const s = scene(root), el = s.el;
     title(s, '06 · 마무리', '한계와 <em>다음 단계</em>', null, { size: 76 });
-    prt(s, 140, 285, 360, 380, DEV('r-original-back'), 'AI 원본의 뒷면 · 추측이라 흐릿', 200, { fit: 'contain', rot: -1.5 });
-    prt(s, 540, 285, 360, 380, DEV('r-model-back'), '최종 결과의 뒷면', 350, { fit: 'contain', rot: 1.5 });
-    const Q = [['가려진 머리 · 다리', 'anatomy prior from another individual, not measured hidden anatomy', '다른 여우 사진에서 빌린 추정 — 실제로 잰 것이 아니다'], ['깊이', 'relative single-image depth cue, not metric measurement', '사진 한 장의 상대적인 앞뒤 — 실제 거리(cm)가 아니다'], ['품질 점수 0.953', 'simplification preservation of completed geometry, not accuracy against a real animal', '줄이기 전후가 닮은 정도 — 실제 여우와의 정확도가 아니다']];
-    Q.forEach(([k, en, ko], i) => wcard(s, 960, 285 + i * 168, 820, 152, `<div class="lk">${k}</div><code class="le">“${en}”</code><div class="lo">${ko}</div>`, 500 + i * 200));
-    s.rise(h(el, 'lab', { left: '960px', top: '790px', fontSize: '20px' }, '따옴표 안 = 앱이 결과 폴더의 report.json에 스스로 적어 둔 문장(이번 실행)'), 1200);
-    s.rise(h(el, 'lab', { left: '140px', top: '770px', fontSize: '24px', color: 'var(--ink)' }, '생성 시간 약 9분 (CPU · 첫 실행에 모델 내려받기 포함) — PC마다 다름'), 1300);
-    const m = h(el, 'memo', { left: '1420px', top: '830px', width: '330px', minHeight: '150px', rotate: '3deg', fontSize: '34px' }, '다음 단계<br><span style="font-size:26px;font-weight:700">TBD</span>'); s.rise(m, 1500);
+    prt(s, 140, 285, 330, 360, DEV('r-original-back'), 'AI 원본의 뒷면 · 흐릿', 200, { fit: 'contain', rot: -1.5 });
+    prt(s, 500, 285, 330, 360, DEV('r-model-back'), '최종 결과의 뒷면', 350, { fit: 'contain', rot: 1.5 });
+    s.rise(h(el, 'lab', { left: '140px', top: '760px', fontSize: '24px', color: 'var(--ink)' }, '생성 시간 약 9분 (CPU · 첫 실행에 모델 내려받기 포함)'), 1300);
+    const Q = [['가려진 머리 · 다리는 <b>추측</b>', 'anatomy prior from another individual, not measured hidden anatomy', '다른 여우 사진에서 빌린 추정 — 실제로 잰 것이 아니다'], ['깊이는 <b>상대값</b>', 'relative single-image depth cue, not metric measurement', '사진 한 장의 앞뒤 관계 — 실제 거리(cm)가 아니다'], ['0.953은 <b>정확도가 아니다</b>', 'simplification preservation of completed geometry, not accuracy against a real animal', '줄이기 전후가 닮은 정도 — 실제 여우와 비교한 값이 아니다']];
+    const col = h(el, 'q9-lims', { left: '900px', top: '285px', width: '880px' });
+    s.fade(col, 500, 400);
+    const cards = Q.map(([k, en, ko], i) => h(col, 'q9-lim', {}, `<div class="hd"><span class="no">${i + 1}</span>${k}</div><div class="more"><code>“${en}”</code><p>${ko}</p></div>`));
+    h(col, 'q9-src', {}, '따옴표 = 앱이 결과 폴더 report.json에 스스로 적어 둔 문장');
+    const m = h(el, 'memo', { left: '1430px', top: '840px', width: '320px', minHeight: '140px', rotate: '3deg', fontSize: '32px' }, '다음 단계<br><span style="font-size:26px;font-weight:700">TBD</span>'); s.rise(m, 1500);
+    stepper(s, (i, anim) => { const apply = () => cards.forEach((c, k) => { c.classList.toggle('on', k === i); c.classList.toggle('dim', i >= 0 && k !== i); }); anim ? apply() : instant(el, apply); }, [3000, 3000, 3000], { start: 1800, still: -1 });
     return s;
   },
 };
