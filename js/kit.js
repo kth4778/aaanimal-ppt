@@ -108,7 +108,7 @@ export function zoomNode(mg, node, o = {}) {
     if (done) return; done = true;
     if (now) { c.remove(); dim.remove(); cap?.remove(); return; }
     cap?.remove();
-    c.animate([{ transform: T }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.finally(() => c.remove());
+    c.animate([{ transform: T, opacity: 1 }, { transform: 'none', opacity: 0 }], { duration: 360, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.finally(() => c.remove());   // 줄어들며 사라져 원본과 겹쳐 보이지 않게
     dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' }).finished.finally(() => dim.remove());
   };
 }
@@ -118,7 +118,7 @@ export function spotlight(s, node, o = {}) {
   s.fx.forEach(f => f(true)); s.fx.clear();
   const close = zoomNode(s.el, node, o);
   s.fx.add(close);
-  s.after(o.hold ?? 1500, () => { s.fx.delete(close); close(); });
+  s.after((o.hold ?? 1500) * 2, () => { s.fx.delete(close); close(); });   // 수동 넘기기: 보고 읽을 시간
 }
 
 // ---------- 제목 ----------

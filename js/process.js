@@ -116,7 +116,7 @@ export const PROCESS_SCENES = {
       const apply = () => {
         fill.style.transform = `scaleX(${i < 0 ? 0 : k / (L.length - 1)})`;
         sts.forEach((d, j) => { d.classList.toggle('on', i >= 0 && j === k); d.classList.toggle('done', i >= 0 && j < k); });
-        lays.forEach((d, j) => d.classList.toggle('on', i >= 0 && LAY[k] === j));
+        lays.forEach((d, j) => d.classList.toggle('on', i >= 0 ? LAY[k] === j : j === 0));   // 처음엔 넣은 사진
         const m = i >= 0 && M3[k];
         v.style.visibility = m ? 'visible' : 'hidden';
         if (m) { v.setModel(`media/models/${m[0]}.glb`); cap3.innerHTML = m[1]; }
@@ -124,7 +124,8 @@ export const PROCESS_SCENES = {
         files.style.opacity = i >= 0 && k === 7 ? 1 : 0;
       };
       if (anim) apply(); else instant(el, apply);
-      if (i < 0) { cnt.innerHTML = nm.innerHTML = ex.innerHTML = ''; who.style.visibility = 'hidden'; sline.textContent = ''; return; }
+      stt.style.visibility = i < 0 ? 'hidden' : 'visible';
+      if (i < 0) { cnt.innerHTML = ''; nm.innerHTML = '사진 1장에서'; ex.innerHTML = '위 <b>8단계</b>를 차례로 지나며<br><b>3D 모델</b>이 된다'; who.style.visibility = 'hidden'; sline.textContent = ''; return; }
       const t = L[k];
       cnt.innerHTML = `단계 <b style="color:var(--fox)">${k + 1}</b> / ${L.length}`;
       nm.innerHTML = t.t; who.style.visibility = 'visible';
@@ -189,6 +190,7 @@ export const PROCESS_SCENES = {
         if (i < 0) steps.forEach(d => (d.style.opacity = .3));
       };
       if (anim) apply(); else instant(el, apply);
+      tm.style.visibility = i >= 1 ? 'visible' : 'hidden';   // 명령을 실행하는 단계부터
       if (i < 0) line.textContent = '';
       else if (i === 1) type(line, CMD, anim, 28);
       else if (!anim || i > 1) line.textContent = CMD;
