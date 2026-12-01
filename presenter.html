@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AAAnimal 발표자 화면</title>
-<link rel="stylesheet" href="css/presenter.css">
+<link rel="stylesheet" href="css/presenter.css?v=12">
 </head>
 <body>
 <header>
@@ -18,10 +18,9 @@
 <main>
   <section class="now"><h2>지금 청중 화면 <small id="title"></small></h2><div class="frame"><iframe id="live" title="지금 화면"></iframe></div></section>
   <aside>
-    <section class="next"><h2>다음 장</h2><div class="frame"><iframe id="nextF" title="다음 장"></iframe></div></section>
     <section class="notes"><h2>대본 <small>— 주황 = 지금 할 말</small> <button id="editNote">고치기</button> <button id="resetNote">이 장 원래대로</button> <button id="saveFile">고친 대본 파일로 받기</button></h2><div id="script"></div><textarea id="notes" spellcheck="false" hidden></textarea><div id="saved"></div></section>
   </aside>
 </main>
-<script type="module" src="js/presenter.js"></script>
+<script type="module" src="js/presenter.js?v=12"></script>
 </body>
 </html>
