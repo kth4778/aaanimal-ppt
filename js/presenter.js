@@ -9,7 +9,15 @@ let cur = Math.max(0, (+(location.hash.match(/#\/(\d+)/) || [])[1] || 1) - 1), b
 let k = -1, n = 0;
 $('live').src = `index.html?preview&live#/${cur + 1}`;
 
+// 대본 보기: ▶ 클릭마다 문단을 나누고, 지금 단계 문단을 주황으로 · 지난 문단은 흐리게 · 지금 문단이 보이게 스크롤
+function script() {
+  const parts = notesOf(DECK, cur).split('▶ 클릭').map(t => t.trim());
+  const at = k + 1;
+  $('script').innerHTML = parts.map((t, j) => `<p class="${j < at ? 'past' : j === at ? 'now' : ''}">${j ? `<span class="ck">▶ 클릭 ${j}</span>` : ''}${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`).join('') || '<p class="now">(대본 없음)</p>';
+  $('script').querySelector('.now')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
 function render() {
+  script();
   $('num').textContent = `${cur + 1} / ${N}` + (n ? ` · 단계 ${k + 1}/${n}` : '');
   $('title').textContent = '— ' + DECK[cur].title;
   if (document.activeElement !== $('notes')) $('notes').value = notesOf(DECK, cur);
@@ -59,6 +67,12 @@ $('openAud').onclick = async () => {
     }
   } catch {}
   window.open(`index.html?aud#/${cur + 1}`, 'aaanimal-aud', feat);
+};
+// 고치기: 대본 보기 ↔ 글 상자
+$('editNote').onclick = () => {
+  const ed = $('notes').hidden;
+  $('notes').hidden = !ed; $('script').hidden = ed; $('editNote').textContent = ed ? '다 고침' : '고치기';
+  if (ed) { $('notes').value = notesOf(DECK, cur); $('notes').focus(); } else render();
 };
 $('notes').addEventListener('input', e => { saveNote(DECK, cur, e.target.value); $('saved').textContent = '고친 대본 · 이 브라우저에 저장됨'; });
 $('resetNote').onclick = () => { saveNote(DECK, cur, DECK[cur].notes ?? ''); $('notes').value = DECK[cur].notes ?? ''; render(); };

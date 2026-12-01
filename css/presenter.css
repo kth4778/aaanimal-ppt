@@ -21,3 +21,12 @@ h2 button { font-size: 13px; padding: 5px 10px; margin-left: 6px; }
 #notes { flex: 1; background: #fff; border-radius: 12px; padding: 22px 24px; font: 600 26px/1.6 var(--font); color: inherit; border: 0; resize: none; width: 100%; outline: none; box-shadow: 0 8px 24px rgba(20,30,25,.08); word-break: keep-all; }
 #notes:focus { box-shadow: 0 0 0 3px var(--c); }
 #saved { font-size: 13px; color: var(--muted); margin-top: 6px; min-height: 18px; }
+
+/* 대본 보기: 클릭 단위 문단 */
+#script { flex: 1; overflow-y: auto; background: #fff; border-radius: 12px; padding: 22px 26px; box-shadow: 0 8px 22px rgba(40,35,25,.08); }
+#script p { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; font: 600 26px/1.6 var(--font); color: #2B3531; word-break: keep-all; transition: background .25s, color .25s; }
+#script p.past { color: #A4ABA7; }
+#script p.now { background: #FBE9DC; color: #16201D; font-weight: 800; }
+#script .ck { display: inline-block; margin-right: 10px; padding: 2px 12px; border-radius: 999px; background: #E0742C; color: #fff; font-size: 18px; font-weight: 900; vertical-align: 4px; }
+#script p.past .ck { background: #C9C2B2; }
+[hidden] { display: none !important; }

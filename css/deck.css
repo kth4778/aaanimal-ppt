@@ -481,7 +481,7 @@ body.notes-open #notesPanel { display: flex; }
 .mg .dstat b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: #fff; font: 900 19px var(--font); }
 .mg .dstat span { font-size: 20px; font-weight: 700; line-height: 1.4; word-break: keep-all; }
 /* 8차: 확대 · 축소(클릭 확대 + 발표 중 자동 확대) */
-.mg .spot-dim { position: absolute; inset: 0; z-index: 60; background: rgba(246,243,236,.84); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; }
+.mg .spot-dim { position: absolute; inset: 0; z-index: 60; background: rgba(246,243,236,.94); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; }
 .mg .spot-dim.dark { background: rgba(16,22,20,.7); }
 .mg .spot-clone { box-shadow: 0 34px 80px rgba(20,25,22,.32) !important; pointer-events: none; will-change: transform; }
 .mg .spot-cap { position: absolute; z-index: 62; text-align: center; font-size: 30px; font-weight: 900; letter-spacing: -.03em; color: var(--ink); white-space: nowrap; pointer-events: none; }
