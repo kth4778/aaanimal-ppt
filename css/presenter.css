@@ -11,7 +11,7 @@ button.on { background: #16201D; color: #fff; }
 #num { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 70px; text-align: center; }
 #timer { font: 800 26px var(--font); font-variant-numeric: tabular-nums; color: var(--c); cursor: pointer; }
 main { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; padding: 16px; min-height: 0; }
-aside { display: grid; grid-template-rows: auto 1fr; gap: 16px; min-height: 0; }
+aside { display: grid; grid-template-rows: 1fr; min-height: 0; }   /* 대본만, 세로로 꽉 */
 h2 { margin: 0 0 8px; font-size: 14px; color: var(--muted); letter-spacing: .04em; }
 h2 small { font-weight: 600; letter-spacing: 0; }
 h2 button { font-size: 13px; padding: 5px 10px; margin-left: 6px; }
@@ -30,3 +30,5 @@ h2 button { font-size: 13px; padding: 5px 10px; margin-left: 6px; }
 #script .ck { display: inline-block; margin-right: 10px; padding: 2px 12px; border-radius: 999px; background: #E0742C; color: #fff; font-size: 18px; font-weight: 900; vertical-align: 4px; }
 #script p.past .ck { background: #C9C2B2; }
 [hidden] { display: none !important; }
+#notes { white-space: pre-wrap; }
+#script p { white-space: normal; }

@@ -22,7 +22,6 @@ function render() {
   $('title').textContent = '— ' + DECK[cur].title;
   if (document.activeElement !== $('notes')) $('notes').value = notesOf(DECK, cur);
   $('saved').textContent = notesOf(DECK, cur) === (DECK[cur].notes ?? '') ? '원래 대본(초안)' : '고친 대본 · 이 브라우저에 저장됨';
-  $('nextF').src = cur + 1 < N ? `index.html?preview&i=${cur + 1}` : 'about:blank';
   history.replaceState(null, '', '#/' + (cur + 1));
 }
 function go(i, send = true, end = false) {
