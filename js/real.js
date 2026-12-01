@@ -1,6 +1,6 @@
 // 「백문이불여일견」 장면 8개: 이 Mac에서 실제로 돌린 결과(data/real2.json · media/models/run-*.glb)와
 // 실제 코드의 작동 원리(QEM 모서리 접기 · 6방향 그림자 비교)를 움직이는 그림으로 보여 준다.
-import { h, img, px, scene, title, print, art, wire, num, say, code, fox3d } from './kit.js';
+import { h, img, px, scene, title, print, art, wire, num, say, code, fox3d, spotlight } from './kit.js';
 
 const R = await fetch('data/real2.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 const fmt = v => Math.round(v).toLocaleString('ko-KR');
@@ -106,7 +106,9 @@ export const REAL_SCENES = {
     const decide = on => cards.forEach(([c, st, sel]) => { st.style.opacity = on ? 1 : 0; c.style.opacity = on && !sel ? .38 : 1; c.style.filter = on && !sel ? 'grayscale(1)' : 'none'; c.style.boxShadow = on && sel ? '0 0 0 6px var(--c), 0 18px 36px rgba(40,35,25,.2)' : ''; });
     const sweep = h(el, '', { position: 'absolute', left: '120px', top: '270px', width: '10px', height: '660px', background: 'linear-gradient(var(--fox), transparent)', borderRadius: '5px', opacity: 0, zIndex: 5 });
     s.custom(sweep, [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 1, transform: 'translateX(1700px)', offset: .95 }, { opacity: 0, transform: 'translateX(1700px)' }], 1400, 1800, 'ease-in-out');
-    s.onPlay(() => { decide(false); s.after(3300, () => decide(true)); });
+    // 도장이 찍힌 뒤 골라 쓴 4장을 하나씩 크게
+    const picked = cards.filter(c => c[2]).map(c => c[0]);
+    s.onPlay(() => { decide(false); s.after(3300, () => decide(true)); picked.forEach((c, k) => s.after(4600 + k * 2900, () => spotlight(s, c, { hold: 1600, cap: `골라 쓴 사진 ${k + 1} / ${picked.length} · ${c.querySelector('.cap').textContent}` }))); });
     s.onStill(() => decide(true));
     chip(s, '같은 종 · 자세·방향 판독 → <b>뒷면 색 참고</b>로만 사용', 'soft', 140, 975, 3600);
     return s;

@@ -6,7 +6,7 @@
 //   ?preview&i=N    발표자 창의 「다음 장」. 움직임 없이 끝 상태만
 // 창끼리는 BroadcastChannel('aaanimal-deck')로 {type:'go', i} · {type:'black', on}을 주고받는다.
 import { SCENES } from './slides.js';
-import { h, setCur } from './kit.js';
+import { h, setCur, zoomNode } from './kit.js';
 import { notesOf, saveNote } from './notes.js';
 
 const q = new URLSearchParams(location.search);
@@ -41,9 +41,23 @@ function build(i) {
 }
 const get = i => SL[i].built || (SL[i].built = build(i));
 
+// 그림 · 코드 카드를 누르면 크게(누르거나 Esc · 장 이동이면 닫힘)
+const ZSEL = '.print, .tthumb, .win, .code, .term, .fth, .mth, .brow > img, .bfox, .zoom, .xb, .spair figure, .sbars, .schain, .rv, .abox img, .argv, .pipeview, .gc, img.art, img.pic, canvas, .vi-pane, .vf-mem, .vg-shelf';
+let zoomClose = null;
+const unzoom = now => { if (zoomClose) { zoomClose(now); zoomClose = null; return true; } return false; };
+function tryZoom(e) {
+  if (unzoom()) return true;
+  const t = e.target.closest(ZSEL);
+  if (!t || !t.closest('.slide.on') || t.closest('.v3d') || t.closest('.spot-clone')) return false;
+  if (t.classList.contains('print') && !t.querySelector('img, canvas, video')) return false;   // 3D 액자(빈 틀)는 제외
+  zoomClose = zoomNode(t.closest('.mg'), t, { box: [140, 80, 1640, 900], max: 5, cls: 'lightbox' });
+  return true;
+}
+
 function show(i, animate = true) {
   i = Math.max(0, Math.min(N - 1, i));
   if (i === cur) return;
+  unzoom(true);
   if (cur >= 0) { const p = get(cur); p.el.classList.remove('on'); p.s.leave(); }
   cur = i;
   const c = get(i);
@@ -72,6 +86,7 @@ if (!PREVIEW) {
     if (e.target.closest?.('textarea, input, [contenteditable]')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
+    if (k === 'Escape') { unzoom(); return; }
     if (['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); go(cur + 1); }
     else if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(k)) { e.preventDefault(); go(cur - 1); }
     else if (k === 'Home') go(0);
@@ -79,7 +94,7 @@ if (!PREVIEW) {
     else if (k === 'b' || k === 'B' || k === '.') setBlack(!blackout.classList.contains('on'));
     else if (k === 'f' || k === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
   });
-  stage.addEventListener('click', e => { if (!e.target.closest('.v3d, button')) go(cur + 1); });
+  stage.addEventListener('click', e => { if (tryZoom(e)) return; if (!e.target.closest('.v3d, button')) go(cur + 1); });
 }
 if (AUD) {
   const hint = document.getElementById('hint');

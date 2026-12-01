@@ -36,9 +36,10 @@ export const pageOf = id => (window.DECK?.ids?.indexOf(id) ?? -1) + 1;
 export function scene(root) {
   const el = h(root, 'mg');
   const list = [], timers = [], plays = [], stills = [], leaves = [];
+  const fx = new Set();   // 떠 있는 확대 그림(spotlight) — 장을 떠나거나 다시 재생하면 바로 치운다
   let running = [];
   const s = {
-    el,
+    el, fx,
     rise(node, at = 0, o = {}) { list.push([node, [{ opacity: 0, transform: `translateY(${o.dy ?? 34}px) scale(${o.s ?? 1})` }, { opacity: 1, transform: 'none' }], at, o.dur ?? 650, o.ease ?? EASE]); return node; },
     pop(node, at = 0, o = {}) { list.push([node, [{ opacity: 0, transform: `scale(${o.s ?? .6})` }, { opacity: 1, transform: 'none' }], at, o.dur ?? 700, SPRING]); return node; },
     slide(node, at = 0, dx = 120, o = {}) { list.push([node, [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], at, o.dur ?? 700, EASE]); return node; },
@@ -66,6 +67,7 @@ export function scene(root) {
     stop() {
       for (const r of running) r.id ? clearTimeout(r.id) : r.cancel?.();
       running = [];
+      fx.forEach(f => f(true)); fx.clear();
       for (const n of el.querySelectorAll('*')) if (n._raf) cancelAnimationFrame(n._raf);
     },
     leave() { s.stop(); leaves.forEach(f => f()); },
@@ -73,6 +75,50 @@ export function scene(root) {
     loop(node, frames, o) { s.onPlay(() => running.push(node.animate(frames, { iterations: Infinity, ...o }))); return node; },
   };
   return s;
+}
+
+// ---------- 확대 · 축소 ----------
+// node를 복제해 제자리에서 box 안 가장 크게(가운데)로 키웠다가, close()로 제자리로 줄이며 사라진다.
+// mg: 장의 .mg(1920×1080 좌표). 무대가 화면에 맞춰 줄어 있으므로 화면 좌표를 무대 좌표로 나눠 계산한다.
+const ZCOPY = ['objectFit', 'objectPosition', 'borderRadius', 'backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat', 'padding', 'boxSizing', 'border', 'color', 'font', 'lineHeight', 'letterSpacing', 'whiteSpace', 'display', 'flexDirection', 'alignItems', 'justifyContent', 'gap', 'imageRendering', 'overflow'];
+export function zoomNode(mg, node, o = {}) {
+  const K = mg.getBoundingClientRect(), z = K.width / 1920, R = node.getBoundingClientRect();
+  const r = { x: (R.left - K.left) / z, y: (R.top - K.top) / z, w: R.width / z, h: R.height / z };
+  if (r.w < 4 || r.h < 4) return () => {};
+  const [bx, by, bw, bh] = o.box || [240, 170, 1440, 760];
+  const k = Math.min(bw / r.w, bh / r.h, o.max ?? 4.5);
+  const W = r.w * k, H = r.h * k, X = bx + (bw - W) / 2, Y = by + (bh - H) / 2;
+  const dim = h(mg, 'spot-dim' + (o.dark ? ' dark' : ''));
+  const c = node.cloneNode(true), cs = getComputedStyle(node);
+  ZCOPY.forEach(p => { c.style[p] = cs[p]; });
+  // 2D 캔버스는 복제하면 비므로 그림을 옮겨 그린다
+  const src = node.tagName === 'CANVAS' ? [node] : [...node.querySelectorAll('canvas')], dst = c.tagName === 'CANVAS' ? [c] : [...c.querySelectorAll('canvas')];
+  src.forEach((sv, i) => { try { dst[i].getContext('2d').drawImage(sv, 0, 0); } catch { } });
+  c.querySelectorAll('video').forEach(v => { v.muted = true; v.play?.().catch(() => {}); });
+  c.classList.add('spot-clone'); if (o.cls) c.classList.add(o.cls);
+  Object.assign(c.style, { position: 'absolute', left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h), margin: '0', rotate: 'none', translate: 'none', transformOrigin: '0 0', zIndex: '61', opacity: '1' });
+  mg.appendChild(c);
+  const cap = o.cap ? h(mg, 'spot-cap', { left: px(X), top: px(Y + H + 16), width: px(W) }, o.cap) : null;
+  const T = `translate(${X - r.x}px, ${Y - r.y}px) scale(${k})`;
+  c.animate([{ transform: 'none' }, { transform: T }], { duration: 440, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+  dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
+  cap?.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay: 260, fill: 'both' });
+  let done = false;
+  return now => {
+    if (done) return; done = true;
+    if (now) { c.remove(); dim.remove(); cap?.remove(); return; }
+    cap?.remove();
+    c.animate([{ transform: T }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.finally(() => c.remove());
+    dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' }).finished.finally(() => dim.remove());
+  };
+}
+// 발표 중 저절로: 작은 그림을 잠깐 크게 보여 주고(hold ms) 제자리로. 단계 진행(stepper) 안에서 부른다
+export function spotlight(s, node, o = {}) {
+  if (!node) return;
+  s.fx.forEach(f => f(true)); s.fx.clear();
+  const close = zoomNode(s.el, node, o);
+  s.fx.add(close);
+  s.after(o.hold ?? 1500, () => { s.fx.delete(close); close(); });
 }
 
 // ---------- 제목 ----------

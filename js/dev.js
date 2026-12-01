@@ -2,7 +2,7 @@
 // 자료: 레포 HighDpsHotCat/aaanimal-studio(main 995fb71)의 원문 줄 · 이 Mac 실제 실행 결과 폴더
 //       (~/Documents/AAAnimal Studio/20261130-190144-9a9a51f4)의 실제 파일 크기·첫 바이트 · native-tests 재실행 출력.
 // 3D 그림(media/dev/r-*.webp)은 실제 GLB·FMS1 파일을 그대로 렌더한 것, 노트북 테두리만 gpt-image(v7-macbook).
-import { h, img, px, scene, title, code, hlC, ART, APP, pageOf, fox3d, divider } from './kit.js';
+import { h, img, px, scene, title, code, hlC, ART, APP, pageOf, fox3d, divider, spotlight } from './kit.js';
 import { stepper, instant } from './process.js';
 
 const RUN = await fetch('data/run.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
@@ -18,6 +18,7 @@ function wcard(s, x, y, w, hh, html, at, cls = '') {
   return h(o, 'dcard ' + cls, { height: hh ? px(hh) : null }, html);
 }
 const hl = (list, i) => list.forEach((c, k) => c.classList.toggle('on', k === i));
+const hlRows = (c, list) => c._rows.forEach((r, i) => r.classList.toggle('hl', list.includes(i)));
 const capLine = (s, y = 960) => { const c = h(s.el, 'big', { left: '140px', top: px(y), fontSize: '32px', whiteSpace: 'normal', width: '1640px', lineHeight: '1.3' }, ''); s.rise(c, 500); return c; };
 const setCap = (c, html, anim) => { c.innerHTML = html; if (anim) swapIn(c); };
 // 실제 바이트: 4개씩 묶어 색(이름표 · 숫자 · 숫자)
@@ -78,7 +79,8 @@ export const DEV_SCENES = {
     const c3 = wcard(s, X[2], Y, W, H, `<div class="sk"><span class="no">3</span>어떻게</div>
       <div class="schain">${CH.map(([a, b], i) => `<div style="padding-left:${i ? 18 : 0}px"><span>${a}</span><small>${b}</small></div>`).join('')}</div>
       <div class="sb">C 파일 20개가 <em>한 가지씩</em></div><div class="sd">지휘 함수 하나(fs_generate)가<br>다른 파일의 함수를 순서대로 부른다</div>`, 550);
-    stepper(s, i => hl([c1, c2, c3], i), [3200, 3200, 3600], { start: 1600, still: -1 });
+    const vis = [c1.querySelector('.spair'), c2.querySelector('.sbars'), c3.querySelector('.schain')];
+    stepper(s, (i, anim) => { hl([c1, c2, c3], i); if (anim && i >= 0) spotlight(s, vis[i], { hold: 1700 }); }, [3800, 3800, 4000], { start: 1600, still: -1 });
     return s;
   },
 
@@ -101,7 +103,9 @@ export const DEV_SCENES = {
       `<div class="tmini code">${hlC('if(!photo_prepare(&cutout,')}<br>${hlC('    &normalized,job->error))')}<br>${hlC('  goto done;')}</div>`,
       `<img src="${DEV('r-original-back')}" class="fit">`,
     ];
-    T.forEach((html, i) => s.pop(h(el, 'tthumb', { left: px(1180 + (i % 2) * 310), top: px(250 + Math.floor(i / 2) * 248) }, `${html}<span class="no">${i + 1}</span>`), 300 + i * 130, { s: .85 }));
+    const th = T.map((html, i) => s.pop(h(el, 'tthumb', { left: px(1180 + (i % 2) * 310), top: px(250 + Math.floor(i / 2) * 248) }, `${html}<span class="no">${i + 1}</span>`), 300 + i * 130, { s: .85 }));
+    const TC = ['01 기획 — 실제 앱 화면', '02 구조 — C ↔ Python 파일의 이름표', '03 C 핵심 — C가 정리한 실제 사진 파일', '04 결과 — 삼각형 900개 3D', '05 코드 — 실패하면 goto done', '06 마무리 — 뒷면은 추측'];
+    stepper(s, (i, anim) => { if (anim && i >= 0) spotlight(s, th[i], { hold: 1500, cap: TC[i] }); }, th.map(() => 2900), { start: 2600, still: -1 });
     return s;
   },
 
@@ -196,7 +200,7 @@ export const DEV_SCENES = {
     ];
     const cards = S.map(([t, who, f, th], i) => wcard(s, 140 + (i % 3) * 560, 280 + Math.floor(i / 3) * 228, 530, 206,
       `<div class="fth">${th}</div><div class="fbody"><div class="ft"><span class="no">${i + 1}</span>${t}</div><span class="who ${who}">${who === 'c' ? 'C가 직접' : 'AI → C'}</span><code>${f}</code></div>`, 250 + i * 90));
-    stepper(s, i => hl(cards, i), S.map((_, i) => (i === 8 ? 2600 : 1900)), { start: 1400, still: -1 });
+    stepper(s, (i, anim) => { hl(cards, i); if (anim && i >= 0) spotlight(s, cards[i].querySelector('.fth'), { hold: 1500, cap: `${i + 1} · ${S[i][0]} — ${S[i][2]}` }); }, S.map((_, i) => (i === 8 ? 3600 : 3200)), { start: 1400, still: -1 });
     return s;
   },
 
@@ -214,7 +218,7 @@ export const DEV_SCENES = {
     s.rise(h(el, 'lab', { left: '640px', top: '760px', fontSize: '21px' }, '이름표 4바이트 · 숫자 4바이트 · 숫자 4바이트 — 숫자는 작은 자리부터 (e7 03 → 0x03e7 = 999)'), 900);
     codeN(s, 140, 805, 800, [[17, 'fwrite(header, 4, 3, f)==3 && fwrite(p->rgba, 1, n, f)==n;'], [25, 'if (fread(h,4,3,f)!=3 || h[0]!=0x31475246 ...) goto bad;']], { file: 'C · native/image.c  (쓰기 · 읽기)', size: 19, at: 1100 });
     codeN(s, 980, 805, 800, [[73, 'magic, width, height = struct.unpack("<4sII", stream.read(12))'], [74, 'if magic != b"FRG1" or not (0 < width <= 8192 ...):']], { file: 'Python · ai/triposr_bridge.py  (같은 12바이트를 읽는다)', size: 19, at: 1250 });
-    stepper(s, i => hl(rows, i), [2400, 2400, 2800], { start: 1600, still: -1 });
+    stepper(s, (i, anim) => { hl(rows, i); if (anim && i >= 0) spotlight(s, rows[i].querySelector('img'), { hold: 1300, cap: `${R[i][0]} — ${R[i][3]}` }); }, [3200, 3200, 3400], { start: 1600, still: -1 });
     return s;
   },
 
@@ -238,11 +242,13 @@ export const DEV_SCENES = {
   surface(root) {
     const s = scene(root);
     title(s, '03 · 모양 다듬기', 'AI는 <em>힌트</em>, 모양은 <em>C</em>가 만든다', null, { size: 72 });
-    prt(s, 140, 285, 330, 220, 'media/run/depth.jpg', '깊이 힌트 · Depth Anything', 200, { rot: -2 });
-    prt(s, 140, 600, 330, 220, 'media/run/pose.jpg', '관절 힌트 · RTMPose', 350, { rot: 1.5 });
-    prt(s, 560, 285, 520, 470, DEV('r-original'), `TripoSR 원본 · 사진과 겹침 <b>${(RUN?.observedBefore ?? .87).toFixed(2)}</b>`, 500, { fit: 'contain' });
+    const P1 = prt(s, 140, 285, 330, 220, 'media/run/depth.jpg', '깊이 힌트 · Depth Anything', 200, { rot: -2 });
+    const P2 = prt(s, 140, 600, 330, 220, 'media/run/pose.jpg', '관절 힌트 · RTMPose', 350, { rot: 1.5 });
+    const P3 = prt(s, 560, 285, 520, 470, DEV('r-original'), `TripoSR 원본 · 사진과 겹침 <b>${(RUN?.observedBefore ?? .87).toFixed(2)}</b>`, 500, { fit: 'contain' });
     s.rise(h(s.el, 'big', { left: '1110px', top: '470px', fontSize: '72px', color: 'var(--fox)' }, '→'), 800);
-    prt(s, 1240, 285, 540, 470, DEV('r-completed'), `C가 보완한 뒤 · 겹침 <b>${(RUN?.observedAfter ?? .95).toFixed(2)}</b>`, 900, { fit: 'contain', rot: 1 });
+    const P4 = prt(s, 1240, 285, 540, 470, DEV('r-completed'), `C가 보완한 뒤 · 겹침 <b>${(RUN?.observedAfter ?? .95).toFixed(2)}</b>`, 900, { fit: 'contain', rot: 1 });
+    const SC = ['① 깊이 힌트: 밝을수록 가깝다', '② 관절 힌트: 머리 · 다리 위치', '③ TripoSR 원본 — 사진과 덜 겹친다', '④ C가 힌트로 이어 붙인 뒤'];
+    stepper(s, (i, anim) => { if (anim && i >= 0) spotlight(s, [P1, P2, P3, P4][i], { hold: 1500, cap: SC[i] }); }, [2900, 2900, 2900, 3200], { start: 2600, still: -1 });
     codeN(s, 560, 830, 1220, [[43, 'if(fs_python(job,L"depth",depth_input,depth_path,log)){'], [45, '    if(!mesh_observed(job,&cutout,depth_path,&colored,&observed))goto done;'], [48, 'if(!references_volume(job,directory,&cutout,&colored,&observed))goto done;']], { file: 'native/pipeline.c · 힌트 받기(Python) → 표면 잇기(C, observed.c · shape.c)', size: 19, at: 1200, hl: [1, 2] });
     return s;
   },
@@ -275,7 +281,7 @@ export const DEV_SCENES = {
       ['평가 지표', `<div class="mtile"><b>${(RUN?.iou ?? .953).toFixed(3)}</b><span>IoU</span></div>`, `6방향 그림자 겹침 IoU · 깊이 RMSE ${(RUN?.rmse ?? .03).toFixed(3)}`, '0.94 이상이어야 통과 · style.c:392'],
     ];
     const rows = R.map(([a, th, b, c], i) => wcard(s, 140, 280 + i * 136, 1640, 120, `<span class="chip soft">${a}</span><span class="ma">→</span><div class="mth">${th}</div><div class="mb"><b>${b}</b><small>${c}</small></div>`, 250 + i * 130));
-    stepper(s, i => hl(rows, i), [2200, 2200, 2200, 2200, 2600], { start: 1600, still: -1 });
+    stepper(s, (i, anim) => { hl(rows, i); if (anim && i >= 0) spotlight(s, rows[i].querySelector('.mth'), { hold: 1300, cap: `${R[i][0]} — ${R[i][2]}` }); }, [3000, 3000, 3000, 3000, 3200], { start: 1600, still: -1 });
     return s;
   },
 
@@ -368,20 +374,135 @@ export const DEV_SCENES = {
     return s;
   },
 
-  // ---------- C 문법이 쓰인 곳: 그림 대신 실제 코드 한 줄씩 ----------
+  // ---------- C 문법이 쓰인 곳: 문법마다 움직이는 작은 그림 + 실제 코드 한 줄 ----------
   cgram(root) {
     const s = scene(root);
     title(s, '05 · C 문법이 쓰인 곳', '수업에서 배운 C 문법, <em>여기에</em> 썼다', null, { size: 72 });
-    const R = [
-      ['struct', '점 번호 3개를 한 묶음으로', 'typedef struct { uint32_t v[3]; } Triangle;', 'fauna.h:20', ['cstruct']],
-      ['배열[번호]', '삼각형의 번호로 점을 찾는다', 'point(&m->vertices[m->triangles[i].v[k]],&f,p[k]);', 'export.c:42', ['cindex']],
-      ['malloc · free', '점 개수만큼 메모리를 빌린다', 'd->vertices=malloc((size_t)s->vertex_count*sizeof(Vertex));', 'mesh.c:12', ['cmalloc']],
-      ['for 안에 for', '사진의 모든 칸을 훑는다', 'for(uint32_t y=0;y<p->height;y++)for(uint32_t x=0;x<p->width;x++)', 'image.c:60', ['cloop', 'cwalk']],
-      ['for + break', '닮았으면 반복을 멈춘다', 'if(j->quality.silhouette_iou>=.94&&j->quality.depth_rmse<=.05)break;', 'style.c:392', ['cbudget']],
+    const V = [
+      ['struct', '여러 값을 한 묶음으로', '<div class="gv g1"><div class="tb"><b>Triangle</b><span><i>v[0]</i>5</span><span><i>v[1]</i>9</span><span><i>v[2]</i>2</span></div></div>', 'typedef struct { uint32_t v[3]; } Triangle;', 'fauna.h:20', ['cstruct']],
+      ['배열[번호]', '번호로 칸을 찾아간다', `<div class="gv g2"><em>v[0] = 5</em><div class="lks">${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<span class="${n === 5 ? 't' : ''}">${n}</span>`).join('')}</div><i class="ar"></i></div>`, 'm->vertices[ m->triangles[i].v[k] ]', 'export.c:42 (일부)', ['cindex']],
+      ['malloc · free', '빌리고 돌려준다', `<div class="gv g3"><div class="cells">${Array.from({ length: 16 }, (_, i) => `<span class="${i >= 4 && i < 12 ? 'b' : ''}"></span>`).join('')}</div><b class="m1">malloc → 빌림</b><b class="m2">free → 돌려줌</b></div>`, 'd->vertices=malloc((size_t)s->vertex_count*sizeof(Vertex));', 'mesh.c:12', ['cmalloc']],
+      ['for 안에 for', '줄(y)마다 칸(x)을 끝까지', `<div class="gv g4"><div class="gg">${Array.from({ length: 32 }, () => '<span></span>').join('')}</div><i class="cur"></i><small>바깥 for = 줄 · 안쪽 for = 칸</small></div>`, 'for(uint32_t y=0;y<p->height;y++)for(uint32_t x=0;x<p->width;x++)', 'image.c:60', ['cloop', 'cwalk']],
+      ['for + break', '통과하면 바로 멈춘다', '<div class="gv g5"><span class="a">900</span><span>1,350</span><span>1,800</span><span>2,400</span><i class="ok">✓ 0.953</i><b class="bk">break →</b></div>', 'if(j->quality.silhouette_iou>=.94&&j->quality.depth_rmse<=.05)break;', 'style.c:392', ['cbudget']],
     ];
-    const rows = R.map(([k, t, c, f, pg], i) => wcard(s, 140, 280 + i * 136, 1640, 120,
-      `<span class="no">${i + 1}</span><div class="gk"><code>${k}</code><b>${t}</b></div><div class="gc">${hlC(c)}<small>${f}</small></div><small class="gp">${pg.map(pageOf).join(' · ')}장</small>`, 250 + i * 120, 'grow2'));
-    stepper(s, i => hl(rows, i), [2400, 2400, 2400, 2400, 2800], { start: 1600, still: -1 });
+    const pos = [[140, 280], [700, 280], [1260, 280], [420, 640], [980, 640]];
+    const cards = V.map(([k, t, vis, c, f, pg], i) => wcard(s, pos[i][0], pos[i][1], 520, 330,
+      `<div class="gh"><span class="no">${i + 1}</span><code>${k}</code><b>${t}</b><small>${pg.map(pageOf).join(' · ')}장</small></div>${vis}<div class="gcode">${hlC(c)}<small>${f}</small></div>`, 250 + i * 120, 'gcard'));
+    stepper(s, i => hl(cards, i), [2600, 2600, 2600, 2600, 3000], { start: 1600, still: -1 });
+    return s;
+  },
+
+  // ---------- #include를 그림으로: 그 줄 자리에 fauna.h 내용이 붙어 들어간다 ----------
+  vinclude(root) {
+    const s = scene(root), el = s.el;
+    title(s, '05 · 설계 ① 파일 나누기', '<em>#include</em> = 그 자리에 붙여 넣기', null, { size: 72 });
+    const FA = [[1, '#ifndef FAUNA_H'], [2, '#define FAUNA_H'], [20, 'typedef struct { uint32_t v[3]; } Triangle;'], [22, 'typedef struct { unsigned char *rgba; uint32_t width, height; } Photo;'], [100, 'int photo_prepare(const Photo *source, Photo *out, wchar_t *error);'], [128, '#endif']];
+    const ln = (n, c, cls = '') => `<div class="vl ${cls}"><i>${n}</i><span>${hlC(c)}</span></div>`;
+    const fa = h(el, 'vi-pane', { left: '140px', top: '285px', width: '800px' }, `<div class="vh">native/fauna.h <small>함께 쓸 약속(선언)만 모아 둔 파일</small></div>${FA.map(([n, c], i) => ln(n, c, i === 3 || i === 4 ? 'key' : '')).join('')}`);
+    s.rise(fa, 250);
+    const ic = h(el, 'vi-pane', { left: '1000px', top: '285px', width: '780px' }, `<div class="vh">native/image.c <small>컴파일러가 실제로 읽는 모습</small></div>${ln(2, '#include "fauna.h"', 'incl')}<div class="vpaste"><div class="vtag">fauna.h에서 붙어 들어온 줄</div>${FA.map(([n, c], i) => ln(n, c, i === 3 || i === 4 ? 'key' : '')).join('')}</div>${ln(3, '#include <stdlib.h>')}${ln(4, '#include <string.h>')}${ln('…', '')}${ln(56, 'int photo_prepare(const Photo *p, Photo *out, wchar_t *error) {', 'def')}`);
+    s.rise(ic, 400);
+    const ok = h(el, 'vi-ok', { left: '1000px', top: '820px' }, '✓ 선언(fauna.h:100)과 정의(image.c:56)의 모양이 같다 — 컴파일러가 확인');
+    const F19 = ['body.c', 'cli.c', 'detail.c', 'export.c', 'form.c', 'gbif.c', 'image.c', 'mesh.c', 'observed.c', 'pipeline.c', 'platform.c', 'platform_tests.c', 'references.c', 'shape.c', 'simplify.c', 'style.c', 'tests.c', 'volume.c', 'App.m'];
+    const row = h(el, 'vi-19', { left: '140px', top: '700px', width: '800px' }, F19.map((f, i) => `<span style="transition-delay:${i * 45}ms">${f}</span>`).join(''));
+    s.rise(row, 700);
+    const cap = capLine(s, 950);
+    const C = ['① image.c 2번째 줄 #include "fauna.h" — 「여기에 fauna.h를 넣어 줘」라는 뜻',
+      '② 컴파일하기 전에 전처리기가 그 줄을 지우고, fauna.h 내용을 그 자리에 그대로 붙여 넣는다',
+      '③ 그래서 image.c는 Photo 모양과 photo_prepare 선언을 알고, 56번째 줄 정의가 선언과 같은지 확인된다',
+      '④ #include "fauna.h"를 쓰는 19개 파일 모두 같은 일이 일어난다 — 약속은 fauna.h 한 곳에만 적으면 된다'];
+    const show = (i, anim) => {
+      const apply = () => {
+        ic.querySelector('.incl').classList.toggle('on', i === 0); ic.querySelector('.incl').classList.toggle('gone', i >= 1);
+        ic.querySelector('.vpaste').classList.toggle('open', i >= 1); fa.classList.toggle('on', i === 1);
+        el.querySelectorAll('.vi-pane .key, .vi-pane .def').forEach(n => n.classList.toggle('on', i === 2));
+        ok.classList.toggle('on', i >= 2); row.classList.toggle('on', i === 3);
+        setCap(cap, i >= 0 ? C[i] : '', anim && i >= 0);
+      };
+      i < 0 ? instant(el, apply) : apply();
+    };
+    stepper(s, show, [3000, 3600, 3600, 3400], { start: 1400, still: 2 });
+    return s;
+  },
+
+  // ---------- fwrite · fread를 그림으로(실제 파일 reference-0.rgba) ----------
+  cfile(root) {
+    const s = scene(root), el = s.el;
+    title(s, '05 · 설계 ④ AI와 파일로', 'fwrite · fread를 <em>그림으로</em>', null, { size: 72 });
+    const cd = codeN(s, 140, 275, 1640, [[14, 'uint32_t header[3] = {0x31475246, p->width, p->height};'], [17, 'int ok = fwrite(header, 4, 3, f)==3 && fwrite(p->rgba, 1, n, f)==n;'], [25, 'if (fread(h,4,3,f)!=3 || h[0]!=0x31475246 || !h[1] || !h[2] || h[1]>8192 || h[2]>8192) goto bad;']], { file: 'native/image.c · photo_write(14 일부 · 17) / photo_read(25)', size: 22, at: 200 });
+    const cell = (k, v, sub) => `<div class="mc"><i>${k}</i><b>${v}</b><small>${sub || ''}</small></div>`;
+    const mem = h(el, 'vf-mem', { left: '140px', top: '505px', width: '520px' }, `<div class="vh">메모리 · header[3]</div><div class="mcs">${cell('[0]', 'FRG1', '0x31475246')}${cell('[1]', '960', '너비')}${cell('[2]', '640', '높이')}</div>`);
+    const BY = '46 52 47 31 c0 03 00 00 80 02 00 00'.split(' ');
+    const file = h(el, 'vf-file', { left: '720px', top: '505px', width: '1060px' }, `<div class="vh">reference-0.rgba · 이번 실행의 실제 파일</div><div class="fb">${BY.map((b, i) => `<span class="${i < 4 ? 'm' : 'h'}" style="transition-delay:${(i % 4) * 60 + Math.floor(i / 4) * 280}ms">${b}</span>`).join('')}<span class="px">픽셀 RGBA × 960 × 640<br><b>2,457,600바이트</b></span></div><div class="tot">합계 12 + 2,457,600 = <b>2,457,612바이트</b> = 실제 파일 크기 ✓</div>`);
+    const rd = h(el, 'vf-mem rd', { left: '140px', top: '730px', width: '520px' }, `<div class="vh">읽는 쪽 · h[3]</div><div class="mcs">${cell('[0]', '?', '')}${cell('[1]', '?', '')}${cell('[2]', '?', '')}</div>`);
+    const chk = h(el, 'vf-chk', { left: '720px', top: '760px', width: '1060px' }, '');
+    [mem, file, rd, chk].forEach((n, i) => s.rise(n, 400 + i * 120));
+    const cap = capLine(s, 955);
+    const C = ['① 이름표 · 너비 · 높이를 정수 3개짜리 배열 header에 담는다 (0x31475246을 바이트로 쓰면 F R G 1)',
+      '② fwrite(header, 4, 3, f): 4바이트짜리 3개 → 파일 맨 앞 12바이트. 숫자는 작은 자리부터: 960 = 0x03c0 → c0 03 00 00',
+      '③ 이어서 사진 칸을 그대로 쓴다: 960 × 640 × 4 = 2,457,600바이트 → 합계가 실제 파일 크기와 같다',
+      '④ 읽을 때는 fread(h, 4, 3, f)로 맨 앞 12바이트를 h[3]에 다시 담는다',
+      '⑤ h[0]이 FRG1이면 계속 읽고, 아니면 goto bad — 엉뚱한 파일을 사진으로 읽지 않는다',
+      '만약 3D 파일(FMS1)을 사진으로 열면? 이름표가 달라 바로 goto bad'];
+    const setRd = vals => rd.querySelectorAll('.mc b').forEach((b, k) => (b.textContent = vals[k]));
+    const show = (i, anim) => {
+      const apply = () => {
+        mem.classList.toggle('on', i >= 0); mem.classList.toggle('hot', i === 0 || i === 1);
+        file.classList.toggle('wb', i >= 1); file.classList.toggle('pix', i >= 2); file.classList.toggle('hot', i === 3);
+        rd.classList.toggle('on', i >= 3); setRd(i === 5 ? ['FMS1', '46094', '92140'] : i >= 3 ? ['FRG1', '960', '640'] : ['?', '?', '?']);
+        chk.className = 'vf-chk' + (i === 4 ? ' good' : i === 5 ? ' bad' : '');
+        chk.innerHTML = i === 4 ? 'h[0] == 0x31475246 (FRG1) ? <b>✓ 맞다 → 픽셀을 읽는다</b>' : i === 5 ? 'h[0] == 0x31475246 (FRG1) ? <b>✗ FMS1 → goto bad</b>' : 'h[0] == 0x31475246 (FRG1) ?';
+        const L = [[0], [1], [1], [2], [2], [2]][i] || [];
+        hlRows(cd, L);
+        setCap(cap, i >= 0 ? C[i] : '', anim && i >= 0);
+      };
+      i < 0 ? instant(el, apply) : apply();
+    };
+    stepper(s, show, [2800, 3600, 3000, 3000, 2800, 3000], { start: 1400, still: 4 });
+    return s;
+  },
+
+  // ---------- goto done을 그림으로: 빈 상자 → 빌림 → 실패 → done에서 한꺼번에 free ----------
+  vgoto(root) {
+    const s = scene(root), el = s.el;
+    title(s, '05 · 설계 ③ 실패 정리', '<em>goto done</em>을 그림으로', null, { size: 72 });
+    const ST = [['photo_load()', 'image.c', 0], ['fs_python("segment")', 'platform.c', 1], ['references_collect()', 'references.c', -1], ['photo_prepare()', 'image.c', 2], ['fs_python("infer") …', 'platform.c', 3]];
+    const rows = ST.map(([f, file], i) => { const r = h(el, 'vg-row', { left: '140px', top: px(285 + i * 92) }, `<span class="no">${i + 1}</span><code>if(!${f}) goto done;</code><small>${file}</small><b class="r"></b>`); s.rise(r, 250 + i * 90); return r; });
+    const done = h(el, 'vg-done', { left: '140px', top: '760px', width: '820px' }, '<div class="vh">done: <small>pipeline.c 144 – 149</small></div><code>photo_free(&amp;photo); photo_free(&amp;cutout); photo_free(&amp;normalized); … mesh_free(&amp;original); … return ok;</code>');
+    s.rise(done, 750);
+    const SL = ['photo', 'cutout', 'normalized', 'original'];
+    const shelf = h(el, 'vg-shelf', { left: '1040px', top: '285px', width: '740px' }, `<div class="vh">빌린 메모리 <small>pipeline.c 11: 처음엔 전부 {0} = 빈 상자</small></div><div class="sl">${SL.map(n => `<div class="slot"><b>${n}</b><span>{0}</span></div>`).join('')}</div>`);
+    s.rise(shelf, 500);
+    const msg = h(el, 'vg-msg', { left: '1040px', top: '610px', width: '740px' }, '');
+    s.rise(msg, 650);
+    const ar = arrows(s);
+    const jump = ar('M965,599 C1015,599 1015,800 968,800');
+    const cap = capLine(s, 955);
+    const boxes = [...shelf.querySelectorAll('.slot')];
+    const setBox = (k, st) => { const b = boxes[k]; b.className = 'slot ' + st; b.querySelector('span').textContent = st === 'full' ? '빌림 (malloc)' : st === 'freed' ? 'free ✓' : st === 'skip' ? '빈 상자 → 그냥 지나감' : '{0}'; };
+    const C = ['① 시작: 빌릴 상자를 전부 {0}, 즉 빈 상자로 만든다',
+      '② photo_load 성공(1) → 사진 픽셀을 빌려 photo에 담는다',
+      '③ 배경 지우기 성공(1) → cutout에 담는다',
+      '④ 참고 사진 수집도 성공(1)',
+      '⑤ photo_prepare가 0(실패) → goto done: 남은 줄은 건너뛰고 done으로 바로 간다',
+      '⑥ done에서 전부 free — 빌린 것은 돌려주고, 빈 상자는 아무 일 없이 지나간다 → return 0',
+      '⑦ 성공해도 마지막엔 done을 지나 정리한다 → return 1 · 정리하는 곳이 한 군데라 빠뜨릴 일이 없다'];
+    const show = (i, anim) => {
+      const apply = () => {
+        rows.forEach((r, k) => { const res = i === 6 ? 'ok' : k < Math.min(i, 3) ? 'ok' : k === 3 && i >= 4 ? 'bad' : k === 4 && i >= 4 ? 'skip' : ''; r.className = 'vg-row ' + res; r.querySelector('.r').textContent = res === 'ok' ? '1 ✓' : res === 'bad' ? '0 ✗' : res === 'skip' ? '건너뜀' : ''; });
+        SL.forEach((_, k) => {
+          const st = i === 6 ? 'freed' : i === 5 ? (k < 2 ? 'freed' : 'skip') : (ST.findIndex(x => x[2] === k) < i && i >= 1 && k < 2 ? 'full' : '');
+          setBox(k, st);
+        });
+        lit(jump, i === 4 || i === 5);
+        done.classList.toggle('on', i >= 5);
+        msg.className = 'vg-msg' + (i >= 4 && i <= 5 ? ' bad' : i === 6 ? ' good' : '');
+        msg.innerHTML = i === 4 || i === 5 ? '<small>image.c:65 → 앱 화면에 뜨는 실제 문구</small>피사체를 찾지 못했습니다. 배경과 구분되는 사진을 선택하세요.' + (i === 5 ? '<b>return 0</b>' : '') : i === 6 ? '<small>모두 성공했을 때</small>ok = 1 → 생성 완료<b>return 1</b>' : '';
+        setCap(cap, i >= 0 ? C[i] : '', anim && i >= 0);
+      };
+      i < 0 ? instant(el, apply) : apply();
+    };
+    stepper(s, show, [3000, 2600, 2400, 2400, 3600, 3800, 3800], { start: 1400, still: 5 });
     return s;
   },
 
