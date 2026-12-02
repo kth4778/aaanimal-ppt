@@ -24,7 +24,7 @@ function fit() {
 }
 addEventListener('resize', fit); fit();
 
-const DECK = await fetch('data/deck.json').then(r => r.json());
+const DECK = await fetch('data/deck.json', { cache: 'no-store' }).then(r => r.json());
 const N = DECK.length;
 const SL = DECK.map(it => ({ it, built: null }));
 let cur = -1;
