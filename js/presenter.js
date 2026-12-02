@@ -1,7 +1,7 @@
 // 발표자 화면: 지금 청중 화면(실시간) · 다음 장 · 대본 · 타이머. 키보드·리모컨으로 넘기면 청중 창이 따라온다.
 import { notesOf, saveNote, exportDeck, NOTES_KEY } from './notes.js';
 const chan = new BroadcastChannel('aaanimal-deck');
-const DECK = await fetch('data/deck.json').then(r => r.json());
+const DECK = await fetch('data/deck.json', { cache: 'no-store' }).then(r => r.json());
 const N = DECK.length;
 const $ = id => document.getElementById(id);
 let cur = Math.max(0, (+(location.hash.match(/#\/(\d+)/) || [])[1] || 1) - 1), black = false;
