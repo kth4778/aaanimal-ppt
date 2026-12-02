@@ -375,14 +375,14 @@ export const DEV_SCENES = {
     const s = scene(root);
     title(s, '05 · 코드 설계 한눈에', '코드 설계 <em>규칙 4가지</em>', null, { size: 72 });
     const R = [
-      ['파일마다<br><em>한 가지 일</em>', '<div class="mfile"><span>image.c</span><i>사진</i><span>references.c</span><i>참고 사진</i><span>simplify.c</span><i>면 줄이기</i><span>export.c</span><i>저장</i></div>', ['ctree', 'cbuild']],
+      ['파일마다<br><em>한 가지 일</em>', '<div class="mfile"><span>image.c</span><i>사진</i><span>references.c</span><i>참고 사진</i><span>simplify.c</span><i>면 줄이기</i><span>export.c</span><i>저장</i></div>', ['ctree', 'cbuild', 'cheader']],
       ['함수 하나가<br><em>순서대로</em> 부른다', `<div class="mchain">${['fs_generate()', '→ photo_load()', '→ photo_prepare()', '→ fs_python("infer")', '→ …', '→ mesh_export()'].map(t => `<span>${t}</span>`).join('')}</div>`, ['ccall']],
-      ['실패하면<br><em>한 곳</em>에서 정리', `<div class="mcode">${hlC('if(!photo_prepare(...))')}<br>${hlC('    goto done;')}<br>${hlC('...')}<br>${hlC('done:')}<br>${hlC('  photo_free(&photo);')}</div>`, ['cgoto']],
+      ['실패하면<br><em>한 곳</em>에서 정리', `<div class="mcode">${hlC('if(!photo_prepare(...))')}<br>${hlC('    goto done;')}<br>${hlC('...')}<br>${hlC('done:')}<br>${hlC('  photo_free(&photo);')}</div>`, ['cgoto', 'vgoto']],
       ['AI와는<br><em>파일</em>로 주고받는다', `<div class="mhex">${hex('46 52 47 31 e7 03 00 00 e7 03 00 00')}<p>FRG1 · 999 · 999</p></div>`, ['cfile', 'ccancel']],
     ];
     const cards = R.map(([t, vis, pg], i) => {
-      const n = pg.map(pageOf);
-      return wcard(s, 140 + i * 418, 290, 390, 600, `<div class="rt"><span class="no">${i + 1}</span><span>${t}</span></div><div class="rv">${vis}</div><div class="pg">→ ${n.length > 1 ? `${n[0]}–${n[1]}` : n[0]}장에서 실제 코드</div>`, 250 + i * 140, 'rcard2');
+      const n = pg.map(pageOf).filter(Boolean);   // 줄인 판에서 빠진 장은 번호를 안 쓴다
+      return wcard(s, 140 + i * 418, 290, 390, 600, `<div class="rt"><span class="no">${i + 1}</span><span>${t}</span></div><div class="rv">${vis}</div>${n.length ? `<div class="pg">→ ${n.length > 1 ? `${n[0]}–${n[1]}` : n[0]}장에서 실제 코드</div>` : ''}`, 250 + i * 140, 'rcard2');
     });
     stepper(s, i => hl(cards, i), [3000, 3000, 3000, 3400], { start: 1600, still: -1 });
     return s;
