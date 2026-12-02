@@ -141,8 +141,7 @@ export const DEV_SCENES = {
     const c3 = wcard(s, X[2], Y, W, H, `<div class="sk"><span class="no">3</span>어떻게</div>
       <div class="schain">${CH.map(([a, b], i) => `<div style="padding-left:${i ? 18 : 0}px"><span>${a}</span><small>${b}</small></div>`).join('')}</div>
       <div class="sb">C 파일 20개가 <em>한 가지씩</em></div><div class="sd">지휘 함수 하나(fs_generate)가<br>다른 파일의 함수를 순서대로 부른다</div>`, 550);
-    const vis = [c1.querySelector('.spair'), c2.querySelector('.sbars'), c3.querySelector('.schain')];
-    stepper(s, (i, anim) => { hl([c1, c2, c3], i); if (anim && i >= 0) spotlight(s, vis[i], { hold: 1700 }); }, [3800, 3800, 4000], { start: 1600, still: -1 });
+    stepper(s, i => { hl([c1, c2, c3], i); [c1, c2, c3].forEach((c, k) => c.classList.toggle('q9-dim', i >= 0 && k !== i)); }, [3800, 3800, 4000], { start: 1600, still: -1 });
     return s;
   },
 
@@ -242,25 +241,48 @@ export const DEV_SCENES = {
     return s;
   },
 
-  // ---------- 9단계: 단계마다 실제 결과물 + 맡은 파일 ----------
+  // ---------- 9단계: 컨베이어(gpt-image) — 단계마다 「들어간 것 → 기계 → 나온 것」 ----------
   flow(root) {
-    const s = scene(root);
+    const s = scene(root), el = s.el;
     title(s, '02 · 처리 순서', '사진이 3D가 되는 <em>9단계</em>', null, { size: 72 });
-    const tile = (b, sub, em) => `<div class="ftile"><b>${b}</b><span>${sub}</span>${em ? `<em>${em}</em>` : ''}</div>`;
+    // 위: 단계 아이콘 9개(gpt-image 종이접기 아이콘)
+    const N9 = ['사진 읽기', '배경 지우기', '어떤 동물?', '3D 만들기', '색 맞추기', '깊이', '머리 · 다리', '면 줄이기', '저장'];
+    const rail = N9.map((t, i) => { const o = h(el, '', { position: 'absolute', left: px(140 + i * 182), top: '272px', width: '182px' }); s.rise(o, 150 + i * 60, { dy: 20 }); return h(o, 'fl-st', {}, `<img src="${ART('i9-flow-' + (i + 1))}"><span><b>${i + 1}</b>${t}</span>`); });
+    // 아래: 컨베이어 + 가운데 기계(번호 · 맡은 쪽)
+    const belt = img(el, ART('v11-conveyor-gate'), 'fl-belt', { left: '140px', top: '290px', width: '1640px' }); s.fade(belt, 300, 500);
+    const num = h(el, 'fl-num', {}, ''); const who = h(el, 'fl-who', {}, '');
+    const cap = h(el, 'fl-cap', {}, '');
+    const card = (side, html) => h(el, 'fl-card ' + side, {}, html);
+    const pic = (src, lab, cls = '') => `<img class="q9-zoom ${cls}" src="${src}"><span>${lab}</span>`;
     const S = [
-      ['사진 읽기', 'c', 'image.c · photo_load', `<img src="media/real/red-fox.jpg">`],
-      ['배경 지우기', 'ai', 'Python segment (U²-Net)', `<img src="media/pdf/cutout.png" class="fit chk">`],
-      ['어떤 동물?', 'ai', 'Python classify (BioCLIP) → references.c', tile('붉은여우', 'Vulpes vulpes', '79.7%')],
-      ['3D 만들기', 'ai', 'Python infer (TripoSR) → mesh.c', `<img src="${DEV('r-original')}" class="fit">`],
-      ['색 맞추기', 'c', 'pipeline.c · 참고 사진 색 뒷면에 15%', `<img src="media/run/t-reference-0.jpg">`],
-      ['깊이 보정', 'ai', 'Python depth → observed.c', `<img src="media/run/depth.jpg">`],
-      ['머리 · 다리', 'ai', 'Python context (RTMPose) → shape.c · volume.c', `<img src="media/run/pose.jpg">`],
-      ['면 줄이기', 'c', 'style.c · simplify.c → 900개', `<img src="${DEV('r-model')}" class="fit">`],
-      ['저장', 'c', 'export.c · mesh.c', tile('model.glb', 'model.stl · model.step', 'model.3mf')],
+      ['c', 'C가 사진 파일을 <b>색 점(픽셀)의 표</b>로 읽는다', '<div class="fl-file"><i></i><b>red-fox.jpg</b><small>사진 파일</small></div>', pic('media/real/red-fox.jpg', '색 점 960 × 640개')],
+      ['ai', 'AI가 동물만 남기고 <b>배경을 지운다</b>', pic('media/real/red-fox.jpg', '넣은 사진'), pic('media/pdf/cutout.png', '배경 지운 사진', 'chk')],
+      ['ai', 'AI가 이름 후보를 말하면 <b>C가 붉은여우로 확정</b>한다', pic('media/pdf/cutout.png', '배경 지운 사진', 'chk'), '<div class="fl-name"><small>C가 붙인 이름표</small><b>붉은여우</b><i>Vulpes vulpes</i><em>79.7%</em></div>'],
+      ['ai', 'AI가 사진 한 장만 보고 <b>3D 모양을 추측</b>한다', pic(DEV('prep-ref'), '정리한 사진'), pic(DEV('r-original'), '3D · 삼각형 68,844개', 'fit')],
+      ['c', 'C가 같은 종 참고 사진으로 <b>안 보이는 뒷면 색</b>을 채운다', pic('media/run/reference-0.jpg', '같은 종 참고 사진'), pic(DEV('r-model-back'), '뒷면에 색을 입힘', 'fit')],
+      ['ai', 'AI가 <b>어디가 가까운지</b> 힌트를 준다(밝을수록 가깝다)', pic('media/real/red-fox.jpg', '넣은 사진'), pic('media/run/depth.jpg', '깊이 지도')],
+      ['ai', '관절 힌트로 C가 <b>머리와 다리</b>를 이어 붙인다', pic('media/run/pose.jpg', '관절 17점(힌트)'), pic(DEV('r-completed'), '보완 · 삼각형 294,220개', 'fit')],
+      ['c', 'C가 삼각형을 <b>900개</b>로 줄여 각지게 다듬는다', pic(DEV('r-completed'), '삼각형 294,220개', 'fit'), pic(DEV('r-model'), '삼각형 900개', 'fit')],
+      ['c', 'C가 <b>파일 4가지</b>로 저장한다', pic(DEV('r-model'), '완성된 3D', 'fit'), '<div class="fl-files"><b>GLB</b><b>STL</b><b>STEP</b><b>3MF</b><span>model.glb · .stl · .step · .3mf</span></div>'],
     ];
-    const cards = S.map(([t, who, f, th], i) => wcard(s, 140 + (i % 3) * 560, 280 + Math.floor(i / 3) * 228, 530, 206,
-      `<div class="fth">${th}</div><div class="fbody"><div class="ft"><span class="no">${i + 1}</span>${t}</div><span class="who ${who}">${who === 'c' ? 'C가 직접' : 'AI → C'}</span><code>${f}</code></div>`, 250 + i * 90));
-    stepper(s, (i, anim) => { hl(cards, i); if (anim && i >= 0) spotlight(s, cards[i].querySelector('.fth'), { hold: 1500, cap: `${i + 1} · ${S[i][0]} — ${S[i][2]}` }); }, S.map((_, i) => (i === 8 ? 3600 : 3200)), { start: 1400, still: -1 });
+    const ins = S.map(t => card('in', t[2])), outs = S.map(t => card('out', t[3]));
+    const in0 = card('in', pic('media/real/red-fox.jpg', '넣은 사진 1장')), out0 = card('out', '<div class="fl-q">?</div><span>무엇이 될까?</span>');
+    const E = 'cubic-bezier(.2,.8,.2,1)', all = [in0, out0, ...ins, ...outs];
+    const show = (i, anim) => {
+      const IN = i < 0 ? in0 : ins[i], OUT = i < 0 ? out0 : outs[i];
+      all.forEach(c => { c.getAnimations().forEach(a => a.cancel()); c.style.visibility = c === IN || c === OUT ? 'visible' : 'hidden'; });
+      rail.forEach((r, k) => { r.classList.toggle('on', k === i); r.classList.toggle('done', k < i); });
+      num.textContent = i < 0 ? '' : i + 1; who.className = 'fl-who ' + (i < 0 ? '' : S[i][0]); who.textContent = i < 0 ? '' : S[i][0] === 'c' ? 'C가 직접' : 'AI → C';
+      cap.innerHTML = i < 0 ? '사진 한 장이 기계를 <b>9번</b> 지나며 3D가 된다' : `<span class="no">${i + 1}</span>${S[i][1]}`;
+      if (!anim) return;
+      // 들어간 것: 왼쪽 밖에서 굴러 들어오고 → 기계가 번쩍 → 나온 것: 기계에서 오른쪽으로 나온다
+      IN.animate([{ transform: 'translateX(-420px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: E });
+      num.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.35)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: 380, easing: E, fill: 'backwards' });
+      belt.animate([{ filter: 'none' }, { filter: 'drop-shadow(0 0 28px rgba(224,116,44,.55))' }, { filter: 'none' }], { duration: 900, delay: 320 });
+      OUT.animate([{ transform: 'translateX(-560px) scale(.35)', opacity: 0 }, { transform: 'translateX(-260px) scale(.6)', opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 620, easing: E, fill: 'backwards' });
+      [cap, who].forEach(n => n.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 200 }));
+    };
+    stepper(s, show, S.map(() => 2600), { start: 1400, still: -1 });
     return s;
   },
 
