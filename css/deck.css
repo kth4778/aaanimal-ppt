@@ -756,3 +756,40 @@ body.notes-open #notesPanel { display: flex; }
 .mg .status:not(.cmd) { font-family: var(--font); }
 .mg .q9-pf.ko { font-family: var(--font); }
 .mg .q9-sum small { font-size: 22px; }
+
+/* ---------- 12차: 9단계 컨베이어(fl-) ---------- */
+.mg .q9-dim { opacity: .38; transition: opacity .3s; }
+.mg .fl-st { display: flex; flex-direction: column; align-items: center; gap: 4px; transition: opacity .3s, transform .35s cubic-bezier(.2,.8,.2,1); }
+.mg .fl-st img { width: 92px; height: 92px; object-fit: contain; transition: filter .3s; }
+.mg .fl-st span { display: flex; align-items: center; gap: 6px; font-size: 21px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; color: var(--ink); }
+.mg .fl-st span b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 15px; }
+.mg .fl-st.done { opacity: .45; }
+.mg .fl-st.on { transform: translateY(-6px) scale(1.08); }
+.mg .fl-st.on img { filter: drop-shadow(0 10px 16px rgba(224,116,44,.4)); }
+.mg .fl-st.on span { color: var(--warn); } .mg .fl-st.on span b { background: var(--fox); }
+.mg .fl-belt { position: absolute; pointer-events: none; }
+.mg .fl-cap { position: absolute; left: 140px; top: 424px; width: 1640px; text-align: center; font-size: 38px; font-weight: 800; letter-spacing: -.035em; color: var(--ink); }
+.mg .fl-cap b { color: var(--fox); }
+.mg .fl-cap .no { display: inline-grid; place-items: center; width: 46px; height: 46px; margin-right: 14px; border-radius: 50%; background: var(--fox); color: #fff; font-size: 26px; vertical-align: 4px; }
+.mg .fl-num { position: absolute; left: 915px; top: 675px; width: 90px; height: 90px; display: grid; place-items: center; font: 900 54px var(--font); color: var(--warn); z-index: 3; pointer-events: none; }
+.mg .fl-who { position: absolute; left: 960px; top: 574px; translate: -50% 0; padding: 7px 18px; border-radius: 999px; font-size: 22px; font-weight: 900; color: #fff; white-space: nowrap; z-index: 3; }
+.mg .fl-who.c { background: var(--c); } .mg .fl-who.ai { background: var(--ai); }
+.mg .fl-card { position: absolute; top: 546px; width: 420px; box-sizing: border-box; padding: 12px 12px 10px; border-radius: 20px; background: #fff; box-shadow: 0 18px 34px rgba(40,35,25,.16); z-index: 2; visibility: hidden; text-align: center; }
+.mg .fl-card.in { left: 380px; } .mg .fl-card.out { left: 1120px; }
+.mg .fl-card > img { display: block; width: 396px; height: 250px; object-fit: cover; border-radius: 12px; background: #fff; }
+.mg .fl-card > img.fit { object-fit: contain; }
+.mg .fl-card > span { display: block; margin-top: 8px; font-size: 24px; font-weight: 800; letter-spacing: -.03em; color: #33403B; }
+.mg .fl-file, .mg .fl-name, .mg .fl-files, .mg .fl-q { height: 250px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.mg .fl-file { background: #F4F0E7; }
+.mg .fl-file i { width: 120px; height: 150px; border-radius: 10px; background: linear-gradient(135deg, transparent 80%, #DCD6C8 80%), #fff; border: 4px solid #DCD6C8; }
+.mg .fl-file b { font: 800 28px var(--mono); color: var(--ink); } .mg .fl-file small { font-size: 20px; font-weight: 700; color: var(--muted); }
+.mg .fl-name { background: var(--fox-soft); }
+.mg .fl-name small { font-size: 20px; font-weight: 800; color: var(--muted); }
+.mg .fl-name b { font-size: 64px; font-weight: 900; letter-spacing: -.04em; }
+.mg .fl-name i { font-size: 24px; color: var(--muted); }
+.mg .fl-name em { font-style: normal; font-size: 40px; font-weight: 900; color: var(--warn); background: none; }
+.mg .fl-files { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 22px; align-content: center; background: #F4F0E7; }
+.mg .fl-files b { padding: 16px 0; border-radius: 14px; background: var(--c); color: #fff; font: 900 32px var(--mono); }
+.mg .fl-files span { grid-column: 1 / -1; font: 700 18px var(--mono); color: var(--muted); }
+.mg .fl-q { background: #F4F0E7; font-size: 120px; font-weight: 900; color: #C9C2B2; }
+.mg .fl-card > div + span { margin-top: 8px; }
